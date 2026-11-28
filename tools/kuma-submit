@@ -1,0 +1,102 @@
+#!/bin/bash
+# Submit the current commit to Kuma, from your laptop.
+#
+#   tools/kuma-submit [options] [VAR=VAL ...]
+#
+#   tools/kuma-submit TAG=v0 WANDB_RUN=v0-baseline
+#   tools/kuma-submit --runner runs/experiment.sh --time 03:00:00 SKIP_PRETRAIN=1 TAG=v0 SFT_TAG=sft-v1-a1
+#
+# Options:
+#   --runner PATH   runner script (default runs/baseline.sh)
+#   --time HH:MM:SS Slurm time limit (default: the one in runs/kuma.sbatch)
+#   --name NAME     Slurm job name (default: SFT_TAG, else TAG, else nanochat)
+#   --dry-run       show what would happen on Kuma, submit nothing
+#
+# What it does: refuses uncommitted changes, pushes the current branch, then on Kuma checks out that exact
+# commit in its own worktree (~/wt/<sha>) and runs sbatch from there. A queued job never runs code that changed
+# after you submitted it. Submissions are logged to kuma-results/submissions.tsv (not tracked by git).
+set -euo pipefail
+
+HOST="${KUMA_HOST:-kuma}"
+RUNNER=runs/baseline.sh
+TIME=""
+NAME=""
+DRY=""
+VARS=()
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --runner) RUNNER="$2"; shift 2 ;;
+        --time) TIME="$2"; shift 2 ;;
+        --name) NAME="$2"; shift 2 ;;
+        --dry-run) DRY=1; shift ;;
+        -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+        *=*) VARS+=("$1"); shift ;;
+        *) echo "unknown argument: $1 (variables are VAR=VAL)" >&2; exit 2 ;;
+    esac
+done
+
+cd "$(git rev-parse --show-toplevel)"
+[ -f "$RUNNER" ] || { echo "no runner $RUNNER in this checkout" >&2; exit 2; }
+if ! git diff --quiet || ! git diff --cached --quiet; then
+    echo "uncommitted changes: commit them first, so the job runs exactly what you have" >&2
+    git status -s >&2
+    [ -n "$DRY" ] || exit 1
+fi
+if [ -n "$(git ls-files --others --exclude-standard)" ]; then
+    echo "note: untracked files are not sent to Kuma:" >&2
+    git ls-files --others --exclude-standard | sed 's/^/  /' >&2
+fi
+
+SHA="$(git rev-parse HEAD)"
+SHORT="${SHA:0:10}"
+BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+if [ -z "$NAME" ]; then
+    for v in "${VARS[@]+"${VARS[@]}"}"; do
+        case "$v" in SFT_TAG=*) NAME="${v#SFT_TAG=}" ;; TAG=*) [ -z "$NAME" ] && NAME="${v#TAG=}" ;; esac
+    done
+    NAME="${NAME:-nanochat}"
+fi
+
+if [ -z "$DRY" ]; then
+    if [ "$BRANCH" = HEAD ]; then
+        git fetch -q origin
+        git branch -r --contains "$SHA" | grep -q . || { echo "detached HEAD not on any pushed branch: push it first" >&2; exit 1; }
+    else
+        git push -q origin "HEAD:refs/heads/$BRANCH"
+    fi
+fi
+
+# Build the remote command with every value shell-quoted
+ENV_ARGS=""
+for v in "${VARS[@]+"${VARS[@]}"}"; do ENV_ARGS+=" $(printf '%q' "$v")"; done
+SBATCH_ARGS="--parsable -J $(printf '%q' "$NAME") -o \$HOME/cs433-llm/logs/%x-%j.out"
+[ -n "$TIME" ] && SBATCH_ARGS+=" --time=$(printf '%q' "$TIME")"
+
+REMOTE=$(cat <<EOF
+set -e
+cd ~/cs433-llm
+git fetch -q origin
+WT=\$HOME/wt/$SHORT
+if [ ! -d "\$WT" ]; then git worktree add -q --detach "\$WT" $SHA; fi
+mkdir -p ~/cs433-llm/logs
+cd "\$WT"
+env RUNNER=$(printf '%q' "$RUNNER")$ENV_ARGS sbatch $SBATCH_ARGS runs/kuma.sbatch
+EOF
+)
+
+if [ -n "$DRY" ]; then
+    echo "would push $BRANCH ($SHORT) and run on $HOST:"
+    echo "$REMOTE" | sed 's/^/  /'
+    exit 0
+fi
+
+OUT="$(ssh "$HOST" "$REMOTE")"
+JOB="$(echo "$OUT" | grep -E '^[0-9]+(;.*)?$' | tail -1 | cut -d';' -f1)"
+[ -n "$JOB" ] || { echo "sbatch did not return a job id:" >&2; echo "$OUT" >&2; exit 1; }
+
+mkdir -p kuma-results
+[ -f kuma-results/submissions.tsv ] || printf 'submitted\tjob\tcommit\tbranch\tname\trunner\tvars\n' > kuma-results/submissions.tsv
+printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$JOB" "$SHORT" "$BRANCH" "$NAME" "$RUNNER" "${VARS[*]+"${VARS[*]}"}" \
+    >> kuma-results/submissions.tsv
+echo "submitted job $JOB ($NAME) at $SHORT on $BRANCH"
+echo "follow it: tools/kuma-fetch --wait $JOB    log: ssh $HOST tail -f cs433-llm/logs/$NAME-$JOB.out"

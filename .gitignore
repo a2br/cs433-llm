@@ -10,3 +10,4 @@ submission*/
 logs/
 *.pt
 checkpoints/
+kuma-results/
