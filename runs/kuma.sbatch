@@ -27,6 +27,9 @@
 set -uo pipefail
 umask 002   # files stay group-writable (shared /work folders)
 cd "$SLURM_SUBMIT_DIR"
+# uv is only in /usr/local/bin on the login node; on compute nodes it lives in ~/.local/bin,
+# which a job submitted over a non-interactive ssh does not have on its PATH
+export PATH="$HOME/.local/bin:$PATH"
 
 export NANOCHAT_BASE_DIR="${NANOCHAT_BASE_DIR:-/scratch/$USER/nanochat}"
 RUNNER="${RUNNER:-runs/baseline.sh}"
