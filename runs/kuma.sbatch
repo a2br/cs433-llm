@@ -38,7 +38,7 @@ mkdir -p "$NANOCHAT_BASE_DIR" "$RESULTS_DIR" results
 
 # wandb: log by default when this account is logged in, so runs never go missing silently
 if [ -z "${WANDB_RUN:-}" ]; then
-    if [ -n "${WANDB_API_KEY:-}" ] || grep -qs "api.wandb.ai" ~/.netrc; then
+    if [ -n "${WANDB_API_KEY:-}" ] || grep -Eqs "machine [^ ]*(wandb|coreweave)" ~/.netrc; then   # wandb now logs in to api.forge.coreweave.com
         export WANDB_RUN="${TAG:-run}-$SLURM_JOB_ID"
     else
         export WANDB_RUN=dummy
