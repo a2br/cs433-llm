@@ -1,6 +1,6 @@
 # P1-a vs P1-b: does adding math and code to pretraining help?
 
-Owner: pretraining. Status: **submitted 2026-11-28**, results below when the jobs finish.
+Owner: pretraining. Status: **done 2026-11-28. P1-b wins clearly.** Next: the P1 grid.
 
 ## Question
 
@@ -77,18 +77,38 @@ tools/kuma-fetch --wait <job>      # log + results/<tag>.json into kuma-results/
 
 | | P1-a (web) | P1-b (web/math/code) |
 |---|---|---|
-| fineweb val bpb | | |
-| finemath val bpb | | |
-| codeparrot val bpb | | |
-| SFT val bpb | | |
-| code/mbpp_easy | | |
-| code/python_math | | |
-| math/arithmetic | | |
-| math/gsm8k_easy | | |
-| family code / math | | |
-| **final score** | | |
+| fineweb val bpb | **1.094** | 1.139 (+4%) |
+| finemath val bpb | 1.507 | **0.844** |
+| codeparrot val bpb | 1.721 | **0.623** |
+| SFT val bpb | 0.4865 | **0.4754** |
+| code/mbpp_easy | 0.0% | 1.1% |
+| code/python_math | 10.0% | **21.5%** |
+| math/arithmetic | 8.0% | 10.5% |
+| math/gsm8k_easy | 3.4% | 4.8% |
+| family code / math | 5.0 / 5.7 | **11.3** / 7.6 |
+| **final score** | 5.35 | **9.47** |
 
 Reference: V0 (d12, web only, 1.3B tokens) scored 8.00.
+
+Both runs: ~40 min of pretraining at ~348k tok/s (29% MFU, FA3), 50 min per job. In P1-b every source stayed
+in its first epoch, so no data was repeated.
+
+### Conclusion
+
+- **The mix wins on every metric that compares the runs fairly.** The code family is up 6.3 points, about 4× the
+  noise, mostly from python_math (10% → 21.5%). The math family is up 1.9 points, near the noise level. The SFT
+  val bpb is lower (0.475 vs 0.487).
+- **It costs little on web text.** Giving up 65% of the web tokens costs only 4% fineweb bpb.
+- **A d8 with the mix (9.47) beats V0, a d12 with web only (8.00), at a quarter of the compute.**
+- **mbpp_easy stays near 0 in both runs.** Raw code helps the `def solution()` format (python_math), but not yet
+  writing a function from a description. That is a job for the SFT recipe (A3) and the codeparrot filter (P2).
+
+### Next
+
+1. The rest of the P1 grid on the same setup: .5/.3/.2, .33/.33/.33, .2/.4/.4, 0/.5/.5.
+2. A second seed of the best mix and of P1-b, since the math differences are within noise.
+3. For d14: P1-b uses 4 codeparrot shards for 0.25B code tokens. d14 at 0.30 code needs ~0.8B, so build ~10
+   shards first.
 
 ## Caveats
 
