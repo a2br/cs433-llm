@@ -69,9 +69,9 @@ tools/kuma-fetch --wait <job>      # log + results/<tag>.json into kuma-results/
 
 | Run | Job | Commit | wandb |
 |---|---|---|---|
-| data prep | | | |
-| P1-a | | | `p1a-web` |
-| P1-b | | | `p1b-wmc` |
+| data prep | 5111908 | 9fdece9 | – |
+| P1-a | 5111909 | 9fdece9 | `p1a-web` |
+| P1-b | 5111910 | 9fdece9 | `p1b-wmc` |
 
 ## Results
 
