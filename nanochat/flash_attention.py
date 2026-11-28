@@ -20,37 +20,37 @@ import torch.nn.functional as F
 # =============================================================================
 # Detection: Try to load FA3 on CUDA GPUs
 # =============================================================================
+# kernels >= 0.17 requires a pinned kernel version; without one, get_kernel/has_kernel raise and we used to
+# fall back to SDPA silently. Version 2 of kernels-community/flash-attn3 is verified on L40S (sm89): same API,
+# outputs match SDPA. The former Hopper kernel (varunneal/flash-attention-3) now needs trust_remote_code=True,
+# which we do not enable, so every GPU uses the community kernel.
+FA3_KERNEL = "kernels-community/flash-attn3"
+FA3_KERNEL_VERSION = 2
+
+
 def _load_flash_attention_3():
-    """Try to load Flash Attention 3."""
+    """Try to load Flash Attention 3. Prints why when it cannot."""
     if not torch.cuda.is_available():
         return None
     try:
-        major, _ = torch.cuda.get_device_capability()
-        # FA3 kernels are currently compiled for Hopper (sm90), Ada (sm89) and Ampere (sm80/sm86)
-        # Blackwell (sm100) needs SDPA fallback until FA3 is recompiled or FA4 is released
         import os
         os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
         from kernels import get_kernel, has_kernel
-        # The varunneal kernel obtains better results for H100/Hopper
-        if major == 9:
-            hf_kernel = "varunneal/flash-attention-3"
-            return get_kernel(hf_kernel).flash_attn_interface
-        else:
-            hf_kernel = "kernels-community/flash-attn3"
-            if has_kernel(hf_kernel):
-                return get_kernel(hf_kernel).flash_attn_interface
-            else:
-                return None
-
-    except Exception:
+        if not has_kernel(FA3_KERNEL, version=FA3_KERNEL_VERSION):
+            print(f"FA3: no build of {FA3_KERNEL} v{FA3_KERNEL_VERSION} for this GPU/torch")
+            return None
+        return get_kernel(FA3_KERNEL, version=FA3_KERNEL_VERSION).flash_attn_interface
+    except Exception as e:
+        print(f"FA3: could not load {FA3_KERNEL} v{FA3_KERNEL_VERSION}: {type(e).__name__}: {e}")
         return None
 
 
 _fa3 = _load_flash_attention_3()
 HAS_FA3 = _fa3 is not None
 
-# Override for testing: set to 'fa3', 'sdpa', or None (auto)
-_override_impl = None
+# Override for testing: 'fa3', 'sdpa', or None (auto). Also settable with NANOCHAT_ATTN=fa3|sdpa.
+import os as _os
+_override_impl = _os.environ.get("NANOCHAT_ATTN") or None
 
 
 def _resolve_use_fa3():
