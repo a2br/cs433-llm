@@ -84,6 +84,8 @@ parser.add_argument("--resume-from-step", type=int, default=-1, help="resume tra
 # Evaluation
 parser.add_argument("--eval-every", type=int, default=250, help="evaluate val bpb every N steps (-1 = disable)")
 parser.add_argument("--eval-tokens", type=int, default=20*524288, help="number of tokens to evaluate val loss on")
+parser.add_argument("--val-sources", type=str, default="", help="comma-separated built sources, each scored on its OWN val split at every eval (fixed across mixtures, unlike the mixture val bpb), e.g. fineweb,finemath,codeparrot")
+parser.add_argument("--val-source-tokens", type=int, default=2*524288, help="tokens scored per source for --val-sources")
 parser.add_argument("--sample-every", type=int, default=2000, help="sample from model every N steps (-1 = disable)")
 parser.add_argument("--save-every", type=int, default=-1, help="save checkpoints every N steps (-1 = only at end)")
 # Output
@@ -367,6 +369,9 @@ print0(f"Data mixture (token proportions): {format_mixture(mixture)}")
 dataloader_resume_state_dict = None if not resuming else meta_data["dataloader_state_dict"]
 train_loader = tokenizing_distributed_data_loader_with_state_bos_bestfit(tokenizer, args.device_batch_size, args.max_seq_len, split="train", mixture=mixture, device=device, resume_state_dict=dataloader_resume_state_dict)
 build_val_loader = lambda: tokenizing_distributed_data_loader_bos_bestfit(tokenizer, args.device_batch_size, args.max_seq_len, split="val", mixture=mixture, device=device)
+val_sources = [s.strip() for s in args.val_sources.split(",") if s.strip()]
+build_source_val_loader = lambda name: tokenizing_distributed_data_loader_bos_bestfit(tokenizer, args.device_batch_size, args.max_seq_len, split="val", mixture=[(name, 1.0)], device=device)
+val_bpb_sources = {} # last per-source val bpb
 x, y, dataloader_state_dict = next(train_loader) # kick off load of the very first batch of data
 
 # -----------------------------------------------------------------------------
@@ -455,11 +460,19 @@ while True:
         print0(f"Step {step:05d} | Validation bpb: {val_bpb:.6f}")
         if val_bpb < min_val_bpb:
             min_val_bpb = val_bpb
+        # the same fixed val tokens of every source, whatever the mixture: comparable across runs
+        src_steps = max(1, args.val_source_tokens // (args.device_batch_size * args.max_seq_len * ddp_world_size))
+        for name in val_sources:
+            with disable_fp8(model):
+                val_bpb_sources[name] = evaluate_bpb(model, build_source_val_loader(name), src_steps, token_bytes)
+        if val_sources:
+            print0(f"Step {step:05d} | Source val bpb: " + " | ".join(f"{k}: {v:.6f}" for k, v in val_bpb_sources.items()))
         wandb_run.log({
             "step": step,
             "total_training_flops": flops_so_far,
             "total_training_time": total_training_time,
             "val/bpb": val_bpb,
+            **{f"val/bpb_{k}": v for k, v in val_bpb_sources.items()},
         })
         model.train()
 
@@ -497,6 +510,7 @@ while True:
             { # metadata saved as json
                 "step": step,
                 "val_bpb": val_bpb, # loss at last step
+                "val_bpb_sources": dict(val_bpb_sources), # per-source val bpb at the last eval (--val-sources)
                 "model_config": model_config_kwargs,
                 "user_config": user_config, # inputs to the training script
                 "device_batch_size": args.device_batch_size,
@@ -617,6 +631,8 @@ print0(f"Total training time: {total_training_time/60:.2f}m")
 print0(f"Training FLOPs of this run: {num_flops_per_token * total_batch_size * num_iterations:.3e} | cumulative incl. parents: {parent_ledger['train_flops'] + num_flops_per_token * total_batch_size * num_iterations:.3e} ({100 * (parent_ledger['train_flops'] + num_flops_per_token * total_batch_size * num_iterations) / TOTAL_BUDGET_FLOPS:.1f}% of budget)")
 if val_bpb is not None:
     print0(f"Minimum validation bpb: {min_val_bpb:.6f}")
+if val_bpb_sources:
+    print0("Final source val bpb: " + json.dumps({k: round(v, 6) for k, v in val_bpb_sources.items()}))
 
 # cleanup
 wandb_run.finish() # wandb run finish

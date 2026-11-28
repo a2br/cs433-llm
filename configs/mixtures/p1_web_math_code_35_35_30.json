@@ -1,0 +1,8 @@
+{
+  "comment": "P1-b: the plan's prior mix (experiments/pt-p1-mix.md). Token proportions before packing.",
+  "sources": {
+    "fineweb": 0.35,
+    "finemath": 0.35,
+    "codeparrot": 0.30
+  }
+}
