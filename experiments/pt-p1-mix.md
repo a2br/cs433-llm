@@ -107,8 +107,9 @@ in its first epoch, so no data was repeated.
 
 1. The rest of the P1 grid on the same setup: .5/.3/.2, .33/.33/.33, .2/.4/.4, 0/.5/.5.
 2. A second seed of the best mix and of P1-b, since the math differences are within noise.
-3. For d14: P1-b uses 4 codeparrot shards for 0.25B code tokens. d14 at 0.30 code needs ~0.8B, so build ~10
-   shards first.
+3. For d14: P1-b used 0.25B code tokens from 4 codeparrot shards. d14 with 30% code needs ~0.8B. The catalog has
+   only 10 shards, so build all of them and check the code epoch counter: code may have to repeat, or get a smaller
+   share.
 
 ## Caveats
 
