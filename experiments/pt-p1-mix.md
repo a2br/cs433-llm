@@ -1,6 +1,6 @@
 # P1-a vs P1-b: does adding math and code to pretraining help?
 
-Owner: pretraining. Status: **done 2026-11-29.** Math + code beats web only clearly. Among the mixes, one seed cannot separate them; working mix ~1/3 each.
+Owner: pretraining. Status: **done 2026-11-29.** Math + code beats web only clearly (≈9–11 vs 5.35). Between the mixes, the score differences are within seed noise (±1); working mix ~1/3 each, code ≥ 30%. Next: P2 filters.
 
 ## Question
 
@@ -154,7 +154,7 @@ Settle it with seeds before we commit to it.
    seeds of P1-d and P1-f. That is 4 runs, about 1 GPU-hour each.
 2. Then P2 (filters) on the winning mix: the codeparrot filter first, since mbpp_easy is the weakest subset.
 
-## Seeds (submitted 2026-11-29)
+## Seeds (done 2026-11-29)
 
 `NANOCHAT_SEED` changes the weight initialization. The data order is fixed by the built data, so it stays the same.
 Seed 42 is the default (the grid runs above).
@@ -162,11 +162,37 @@ Seed 42 is the default (the grid runs above).
 | Run | Seed | Job | Score | Code / math | SFT val bpb |
 |---|---|---|---|---|---|
 | P1-d (.33/.33/.33) | 42 | 5118983 | 9.62 | 11.7 / 7.5 | 0.4756 |
-| P1-d | 1 | 5120252 | | | |
-| P1-d | 2 | 5120253 | | | |
+| P1-d | 1 | 5120252 | 10.17 | 13.0 / 7.4 | 0.4759 |
+| P1-d | 2 | 5120253 | 8.39 | 11.3 / 5.5 | 0.4776 |
 | P1-f (0/.5/.5) | 42 | 5118985 | 10.08 | 14.7 / 5.5 | 0.5116 |
-| P1-f | 1 | 5120254 | | | |
-| P1-f | 2 | 5120255 | | | |
+| P1-f | 1 | 5120254 | 12.16 | 12.9 / 11.5 | 0.5103 |
+| P1-f | 2 | 5120255 | 9.88 | 12.6 / 7.2 | 0.5085 |
+
+Mean ± standard deviation over the 3 seeds:
+
+| | Score | Code | Math | python_math | mbpp_easy | arithmetic | SFT val bpb |
+|---|---|---|---|---|---|---|---|
+| P1-d (.33/.33/.33) | 9.39 ± 0.91 | 12.0 | 6.8 | 20.7 (19–21.5) | 3.3 | 8.2 | 0.476 ± 0.001 |
+| P1-f (0/.5/.5) | 10.71 ± 1.26 | 13.4 | 8.0 | 23.8 (23–25) | 2.9 | 10.2 | 0.510 ± 0.002 |
+
+### What the seeds show
+
+- **Initialization alone moves the score by about ±1 point** (standard deviation 0.9–1.3). It's on top of the
+  test-set noise, and it is why single-run differences of 1–2 points in the grid were not readable.
+- **P1-f leads by 1.3 ± 0.9 points, which is not significant** (t ≈ 1.5 with 3 seeds each). Most of its math lead
+  comes from one run (arithmetic 17.5% at seed 1).
+- **One real, consistent effect: more code raises python_math.** Every P1-f run (23–25%) beats every P1-d run
+  (19–21.5%). mbpp_easy does not follow (≈3% in both).
+- **The SFT val bpb gap is real and stable:** 0.476 vs 0.510, with a seed spread of only ±0.002. With no web text,
+  the base model fits the SFT data, which includes chat, clearly worse.
+- **Repeating code twice did not hurt P1-f.** So at d14, a 2× repeat of codeparrot is acceptable.
+
+### Decision
+
+**Keep ~1/3 each for the final run, and give code no less than ~30%.** Removing web text all the way has no
+significant score gain, a consistently worse SFT fit, and leaves nothing for SFT or RL to build on if chat-like
+behaviour matters. The python_math gain says code share is worth keeping high. If we later need a tie-breaker, a
+middle mix (.15/.35/.50) with 2 seeds is the next cheapest test.
 
 ## Caveats
 
