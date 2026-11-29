@@ -1,0 +1,17 @@
+{
+  "comment": "Post-training scout (experiments/post-sft-scout.md): pt_mix.json plus more SFT sources. Pretrain section unchanged.",
+  "pretrain": {
+    "fineweb": {"registry": "fineweb", "num_shards": 4},
+    "finemath": {"registry": "finemath", "num_shards": 8},
+    "codeparrot": {"registry": "codeparrot", "num_shards": 4}
+  },
+  "sft": {
+    "gsm8k": {"registry": "gsm8k"},
+    "mbpp": {"registry": "mbpp"},
+    "tinygsm": {"registry": "tinygsm", "max_docs": 21000},
+    "smoltalk": {"registry": "smoltalk", "max_docs": 46000},
+    "tinygsm_l": {"registry": "tinygsm", "max_docs": 100000},
+    "metamathqa": {"registry": "metamathqa", "max_docs": 100000},
+    "magicoder": {"registry": "magicoder"}
+  }
+}
