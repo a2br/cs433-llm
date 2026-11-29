@@ -17,6 +17,7 @@ DATA_CONFIG="${DATA_CONFIG:-configs/data/pt_mix.json}"
 DEPTH="${DEPTH:-8}"
 ITERS="${ITERS:-3200}"                 # d8: 3200 x 256 x 1024 = 0.84B tokens = 20 tokens/param (scripts.plan_budget)
 BATCH="${BATCH:-256}"
+# NANOCHAT_SEED=<n> (env) gives a seed replicate: another weight init, same data order
 VAL_SOURCES="${VAL_SOURCES:-fineweb,finemath,codeparrot}"   # fixed per-source val bpb, the main metric
 
 command -v uv &> /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh

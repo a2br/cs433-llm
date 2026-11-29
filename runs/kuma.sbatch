@@ -50,7 +50,7 @@ START_MARKER="$(mktemp)"
 echo "job      $SLURM_JOB_ID ($SLURM_JOB_NAME) on $(hostname), $(date -Is)"
 echo "commit   $(git rev-parse HEAD 2>/dev/null || echo unknown) $(git diff --quiet 2>/dev/null || echo '(dirty)')"
 echo "runner   $RUNNER"
-echo "env      TAG=${TAG:-} SFT_TAG=${SFT_TAG:-} SKIP_PRETRAIN=${SKIP_PRETRAIN:-} WANDB_RUN=$WANDB_RUN WANDB_ENTITY=${WANDB_ENTITY:-}"
+echo "env      TAG=${TAG:-} SFT_TAG=${SFT_TAG:-} SKIP_PRETRAIN=${SKIP_PRETRAIN:-} WANDB_RUN=$WANDB_RUN WANDB_ENTITY=${WANDB_ENTITY:-} NANOCHAT_SEED=${NANOCHAT_SEED:-}"
 echo "base dir $NANOCHAT_BASE_DIR"
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
 echo "============================================================"
