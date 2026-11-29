@@ -154,6 +154,20 @@ Settle it with seeds before we commit to it.
    seeds of P1-d and P1-f. That is 4 runs, about 1 GPU-hour each.
 2. Then P2 (filters) on the winning mix: the codeparrot filter first, since mbpp_easy is the weakest subset.
 
+## Seeds (submitted 2026-11-29)
+
+`NANOCHAT_SEED` changes the weight initialization. The data order is fixed by the built data, so it stays the same.
+Seed 42 is the default (the grid runs above).
+
+| Run | Seed | Job | Score | Code / math | SFT val bpb |
+|---|---|---|---|---|---|
+| P1-d (.33/.33/.33) | 42 | 5118983 | 9.62 | 11.7 / 7.5 | 0.4756 |
+| P1-d | 1 | 5120252 | | | |
+| P1-d | 2 | 5120253 | | | |
+| P1-f (0/.5/.5) | 42 | 5118985 | 10.08 | 14.7 / 5.5 | 0.5116 |
+| P1-f | 1 | 5120254 | | | |
+| P1-f | 2 | 5120255 | | | |
+
 ## Caveats
 
 - **Single seed.** Only a large difference is conclusive.
