@@ -111,6 +111,22 @@ in its first epoch, so no data was repeated.
    only 10 shards, so build all of them and check the code epoch counter: code may have to repeat, or get a smaller
    share.
 
+## Grid (submitted 2026-11-29)
+
+Same setup as P1-a and P1-b; only the mixture changes. Mixture files: `configs/mixtures/p1_*.json`.
+
+| Run | fineweb / finemath / codeparrot | Job | wandb | Score | Code / math | fineweb / finemath / codeparrot bpb | SFT val bpb | Code epochs |
+|---|---|---|---|---|---|---|---|---|
+| P1-a | 1 / 0 / 0 | 5111909 | `p1a-web` | 5.35 | 5.0 / 5.7 | 1.094 / 1.507 / 1.721 | 0.4865 | – |
+| P1-c | .50 / .30 / .20 | 5118982 | `p1c-532` | | | | | |
+| P1-b | .35 / .35 / .30 | 5111910 | `p1b-wmc` | 9.47 | 11.3 / 7.6 | 1.139 / 0.844 / 0.623 | 0.4754 | 1 |
+| P1-d | .33 / .33 / .33 | 5118983 | `p1d-333` | | | | | |
+| P1-e | .20 / .40 / .40 | 5118984 | `p1e-244` | | | | | |
+| P1-f | 0 / .50 / .50 | 5118985 | `p1f-055` | | | | | |
+
+At 40–50% code, codeparrot (4 shards) may repeat. Check the code epoch counter before reading those rows as an effect
+of the mix.
+
 ## Caveats
 
 - **Single seed.** Only a large difference is conclusive.
