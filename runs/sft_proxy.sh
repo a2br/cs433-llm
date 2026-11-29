@@ -39,11 +39,11 @@ for base in $BASES; do
             --batch-size=$SFT_BATCH --device-batch-size=32 \
             --val-every=-1 --save-every=-1 \
             --run=$WANDB_RUN
-        python -m scripts.evaluate --model sft:$out --output results/$out.json
+        python -m scripts.evaluate --model sft:$out --output results/$out.json --save-outputs results/$out.jsonl
     fi
     if [ -n "$do_rl" ]; then
         python -m scripts.chat_rl --model-tag=$out --output-tag=$out \
             --math-tokens=$RL_MATH_TOKENS --code-tokens=$RL_CODE_TOKENS --run=$WANDB_RUN
-        python -m scripts.evaluate --model rl:$out --output results/$out-rl.json
+        python -m scripts.evaluate --model rl:$out --output results/$out-rl.json --save-outputs results/$out-rl.jsonl
     fi
 done
