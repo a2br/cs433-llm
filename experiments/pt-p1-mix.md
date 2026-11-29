@@ -1,6 +1,6 @@
 # P1-a vs P1-b: does adding math and code to pretraining help?
 
-Owner: pretraining. Status: **done 2026-11-28. P1-b wins clearly.** Next: the P1 grid.
+Owner: pretraining. Status: **done 2026-11-29.** Math + code beats web only clearly. Among the mixes, one seed cannot separate them; working mix ~1/3 each.
 
 ## Question
 
@@ -111,21 +111,48 @@ in its first epoch, so no data was repeated.
    only 10 shards, so build all of them and check the code epoch counter: code may have to repeat, or get a smaller
    share.
 
-## Grid (submitted 2026-11-29)
+## Grid (done 2026-11-29)
 
 Same setup as P1-a and P1-b; only the mixture changes. Mixture files: `configs/mixtures/p1_*.json`.
 
 | Run | fineweb / finemath / codeparrot | Job | wandb | Score | Code / math | fineweb / finemath / codeparrot bpb | SFT val bpb | Code epochs |
 |---|---|---|---|---|---|---|---|---|
 | P1-a | 1 / 0 / 0 | 5111909 | `p1a-web` | 5.35 | 5.0 / 5.7 | 1.094 / 1.507 / 1.721 | 0.4865 | – |
-| P1-c | .50 / .30 / .20 | 5118982 | `p1c-532` | | | | | |
+| P1-c | .50 / .30 / .20 | 5118982 | `p1c-532` | 7.67 | 10.2 / 5.2 | 1.122 / 0.867 / 0.669 | **0.4727** | 1 |
 | P1-b | .35 / .35 / .30 | 5111910 | `p1b-wmc` | 9.47 | 11.3 / 7.6 | 1.139 / 0.844 / 0.623 | 0.4754 | 1 |
-| P1-d | .33 / .33 / .33 | 5118983 | `p1d-333` | | | | | |
-| P1-e | .20 / .40 / .40 | 5118984 | `p1e-244` | | | | | |
-| P1-f | 0 / .50 / .50 | 5118985 | `p1f-055` | | | | | |
+| P1-d | .33 / .33 / .33 | 5118983 | `p1d-333` | 9.62 | 11.7 / 7.5 | 1.140 / 0.845 / 0.611 | 0.4756 | 1 |
+| P1-e | .20 / .40 / .40 | 5118984 | `p1e-244` | 7.58 | 10.7 / 4.5 | 1.170 / 0.821 / 0.586 | 0.4812 | 1 |
+| P1-f | 0 / .50 / .50 | 5118985 | `p1f-055` | **10.08** | **14.7** / 5.5 | 1.463 / 0.793 / 0.540 | 0.5116 | **2** |
 
-At 40–50% code, codeparrot (4 shards) may repeat. Check the code epoch counter before reading those rows as an effect
-of the mix.
+Per subset (mbpp_easy / python_math / arithmetic / gsm8k_easy): P1-c 3.3 / 17.0 / 7.0 / 3.4, P1-d 4.4 / 19.0 / 11.0 / 4.1,
+P1-e 4.4 / 17.0 / 3.5 / 5.4, P1-f 4.4 / 25.0 / 5.5 / 5.4.
+
+### What the grid shows
+
+- **Every mix with math and code beats web only by a wide margin:** 7.6–10.1 vs 5.35. This is the robust result.
+- **The score cannot rank the mixes against each other.** They span 7.6–10.1, but the order is not monotonic in any
+  share (P1-e at 20% web is 2 points below both its neighbours), and the final score's standard error is ~1 point
+  with one seed. arithmetic alone swings 3.5–11% between neighbouring mixes, which is noise, not mixture.
+- **The fixed metrics behave smoothly, as expected.** More code and math lowers their bpb and raises fineweb bpb.
+  The SFT val bpb is best at 50% web (0.473) and nearly flat down to 33% web (0.476), then gets worse (0.481 at 20%,
+  0.512 at 0%). The SFT mixture contains SmolTalk chat, so the model still needs general text.
+- **P1-f has the best score but is the riskiest choice.** It has the best code score (python_math 25%), but also the
+  worst SFT val bpb, +34% fineweb bpb, and it **repeated codeparrot twice**, so its code result is confounded with
+  repetition. At d14 the code supply is even tighter (see Next, point 3).
+- **mbpp_easy finally moves** (0 → 3–4% with ≥20% code), but it stays near the floor: that is for SFT (A3) and the
+  code filter (P2).
+
+### Decision
+
+**Keep ~1/3 each (P1-b / P1-d) as the working mix.** It sits in the flat region of the SFT val bpb, with a score
+level with the best, no repetition, and room in the code supply for d14. P1-f (no web) is the only real challenger.
+Settle it with seeds before we commit to it.
+
+### Next for the grid
+
+1. Add a seed option (the seed is fixed at 42 in `nanochat/common.py`; it is not a fixed file). Then run 2 more
+   seeds of P1-d and P1-f. That is 4 runs, about 1 GPU-hour each.
+2. Then P2 (filters) on the winning mix: the codeparrot filter first, since mbpp_easy is the weakest subset.
 
 ## Caveats
 
