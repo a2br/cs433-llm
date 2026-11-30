@@ -1,6 +1,6 @@
 # Best model (branch `best-model`, off main)
 
-Status: running, submitted 2026-11-30. Combines P1 (mix), the post-training scout (`claude/explore-post-train-819950`) and `experiments/failure-modes.md`.
+Status: d8 post-training and P2 done; `cg-r3` and `d14-333` running. Combines P1 (mix), the post-training scout (`claude/explore-post-train-819950`) and `experiments/failure-modes.md`.
 
 ## Plan
 
@@ -45,6 +45,32 @@ Generated data (e.g. templated arithmetic) is forbidden (README §8, rule 3), so
 
 Every evaluation also writes `results/<tag>.full.jsonl` (`scripts/dump_completions.py`), summarised by `tools/failure_modes.py`.
 
-## Results
+## Results (d8, mean ± sd over the 3 P1-d bases)
 
-Pending.
+| Run | Score | Per base | Code / math | mbpp | py_math | arith | gsm8k | arith calc use |
+|---|---|---|---|---|---|---|---|---|
+| `codegsm` SFT (scout) | 11.51 ± 1.13 | 10.84 / 12.82 / 10.88 | 19.0 / 4.0 | 2.9 | 35.2 | 1.8 | 6.1 | 0% |
+| `cgnm` SFT | 12.12 ± 1.09 | 11.39 / 11.59 / 13.36 | 18.5 / 5.8 | 3.3 | 33.7 | 5.8 | 5.7 | 13% |
+| `code` SFT + RL 1e7 (scout) | 16.10 ± 0.92 | 17.02 / 16.09 / 15.18 | 20.7 / 11.5 | 4.0 | 37.3 | 7.8 | 15.2 | 34% |
+| `codegsm` SFT + RL 1e7 | 13.35 ± 0.84 | 12.63 / 14.27 / 13.15 | 19.5 / 7.2 | 2.9 | 36.0 | 2.7 | 11.8 | 8% |
+| **`cgnm` SFT + RL 1e7** | **16.87 ± 1.16** | 16.65 / 15.83 / 18.11 | 20.3 / **13.4** | 3.7 | 37.0 | **17.5** | 9.3 | **88%** |
+| `codegsm` SFT + RL 3e7 | 15.8 (seed 42 only) | 15.8 / – / – | 17.4 / 14.2 | 3.3 | 31.5 | 13.5 | 15.0 | |
+
+Calculator use: share of arithmetic answers with a `<|python_start|>` call (seed 42 base, `tools/failure_modes.py`).
+
+P2 (d8 pretraining, V0 SFT readout):
+
+| Run | Score | Code / math | mbpp / py_math / arith / gsm8k | bpb web / math / code (unfiltered val) | SFT val bpb |
+|---|---|---|---|---|---|
+| P1-d, seeds 42 / 1 | 9.62 / 10.17 | 11.7 / 7.5, 13.0 / 7.4 | – | 1.140 / 0.845 / 0.611 | 0.4756 / 0.4759 |
+| `p2-fn`, seeds 42 / 1 | 8.16 / 4.73 | 11.4 / 4.9, 6.5 / 2.9 | 3.3 / 19.5 / 8.5 / 1.4, 0.0 / 13.0 / 3.0 / 2.7 | 1.151 / 0.857 / 0.565 | 0.4785 / 0.4786 |
+
+## Findings
+
+- **SmolTalk without math + RL is the best pipeline so far: 16.87 ± 1.16.** RL then makes the model call the calculator on
+  88% of arithmetic prompts (8% with full SmolTalk), and arithmetic goes 2.7 → 17.5%. Without the filter, RL does not find the calculator.
+- **The best SFT mix is not the best start for RL.** `codegsm` beats `code` after SFT (+0.9) but loses after RL (13.35 vs 16.10).
+  Choose SFT recipes by their post-RL score.
+- **More RL tokens help:** 3e7 vs 1e7 on the same base, +3.2 (seed 42; other bases running).
+- **P2 rejected:** −3.4 points on average, with worse SFT val bpb, despite a better bpb on (unfiltered) code. The filtered
+  set is 2× repeated at d8 and less diverse. d14 keeps unfiltered `codeparrot_all`.
