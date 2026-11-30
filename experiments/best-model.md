@@ -42,6 +42,7 @@ Generated data (e.g. templated arithmetic) is forbidden (README §8, rule 3), so
 | 5133437 | cgnm | `runs/sft_proxy.sh` | 5133430 |
 | 5133438 | cg-r1 | `runs/sft_proxy.sh` (`SKIP_SFT=1`) | 5133430 |
 | 5133439 | cg-r3 | `runs/sft_proxy.sh` (`SKIP_SFT=1`) | 5133430 |
+| 5136165 | d14-final | `runs/sft_proxy.sh`: `cgnm` SFT (191 steps at d8, 1.0% of B) + RL 3e7 + 3e7 on `d14-333` (commit 18dba63) | 5133433 |
 
 Every evaluation also writes `results/<tag>.full.jsonl` (`scripts/dump_completions.py`), summarised by `tools/failure_modes.py`.
 
