@@ -1,7 +1,7 @@
 # Post-training scout on the d8 proxy (SFT, RL)
 
 Status: **done 2026-11-30.** Best SFT mix: more code data and more GSM8K, **+2.5 ± 1.4** over the V0 recipe (11.5 vs 9.0).
-Math stays the weak family in every variant; arithmetic is near the floor once the code share goes up.
+**RL is the biggest lever:** `chat_rl` (1e7 + 1e7 tokens) on the `code` SFT gives **16.1 ± 0.9 (+5.5 ± 1.7)**, mostly on math, for 0.28% of B.
 
 ## Setup
 
@@ -33,7 +33,15 @@ Per-run scores: `kuma-results/<job>/`. Steps are packed 1024-token rows, so shor
 
 ## RL (on `code`, `chat_rl --math-tokens 1e7 --code-tokens 1e7`, job 5123966)
 
-TBD
+~450 RL steps per base, ~35 min each on one L40S. C_RL = 8.4e15 FLOPs (**0.28% of B**); C_total of the lineage 2.89e17 (9.6%).
+
+| | Score | Code | Math | mbpp | py_math | arith | gsm8k |
+|---|---|---|---|---|---|---|---|
+| `code` SFT | 10.57 ± 0.80 | 18.2 | 3.0 | 2.2 | 34.2 | 1.8 | 4.1 |
+| + RL | **16.10 ± 0.92** | 20.7 | **11.5** | 4.0 | 37.3 | 7.8 | **15.2** |
+| Δ (paired) | **+5.5 ± 1.7** | +2.5 ± 2.9 | **+8.6 ± 0.8** | +1.8 | +3.2 | +6.0 | +11.1 |
+
+Per base: 17.0 / 16.1 / 15.2. Every RL run beats every SFT-only run.
 
 ## Takeaways
 
@@ -44,8 +52,10 @@ TBD
 - **Dropping SmolTalk is a trap:** it removes 3/4 of the steps (21 vs 85), code collapses (python_math 4%), arithmetic jumps (16%). Steps, not chat, are the likely cause.
 - **Repeating the same data (`x2`) does not help;** new data does (`code` has about the same steps as `x2`, +2.3 more).
 - **MetaMathQA does not help** (−1.1): no tool calls, another answer format.
-- **Arithmetic is broken in every code-heavy mix (≈2%).** In `codegsm`/`tg100` 23–42% of arithmetic answers run to the 512-token cap, and those that stop are right ~2% of the time.
-  No catalog SFT source has bare "What is 98 plus 45?" prompts. Next things to try: GSM8K with fewer code epochs late in SFT (a second SFT stage), or RL on math.
+- **Arithmetic is broken in every code-heavy SFT mix (≈2%).** In `codegsm`/`tg100` 23–42% of arithmetic answers run to the 512-token cap, and those that stop are right ~2% of the time.
+  No catalog SFT source has bare "What is 98 plus 45?" prompts.
+- **RL fixes much of the math collapse:** gsm8k_easy 4 → 15%, arithmetic 2 → 8%, and still adds on code. At 0.28% of B it is the cheapest point per FLOP we have.
+  Untested: more RL tokens, math-only RL, RL on `codegsm`.
 - **SFT costs 0.5–1% of B**; even `codegsm` is 1.0%. It is not the budget constraint.
 
 ## Reproduce
