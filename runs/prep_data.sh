@@ -9,5 +9,6 @@ command -v uv &> /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
 uv sync --extra gpu
 source .venv/bin/activate
 python -m scripts.prepare_data --config "$DATA_CONFIG"
+if [ -n "${RL:-}" ]; then python -m scripts.prepare_data --rl; fi   # RL=1: also the fixed RL problems
 [ -f "$NANOCHAT_BASE_DIR/tokenizer/tokenizer.pkl" ] || python -m scripts.tok_train
 python -m scripts.prepare_data --list
