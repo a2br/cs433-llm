@@ -19,6 +19,8 @@ ITERS="${ITERS:-3200}"                 # d8: 3200 x 256 x 1024 = 0.84B tokens = 
 BATCH="${BATCH:-256}"
 # NANOCHAT_SEED=<n> (env) gives a seed replicate: another weight init, same data order
 VAL_SOURCES="${VAL_SOURCES:-fineweb,finemath,codeparrot}"   # fixed per-source val bpb, the main metric
+SAVE_EVERY="${SAVE_EVERY:--1}"         # long runs: checkpoint every N steps
+RESUME="${RESUME:--1}"                 # resume base_train from this step (needs SAVE_EVERY in the first job)
 
 command -v uv &> /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
 [ -d ".venv" ] || uv venv
@@ -35,6 +37,7 @@ python -m scripts.base_train \
     --num-iterations=$ITERS --batch-size=$BATCH \
     --device-batch-size=32 \
     --val-sources="$VAL_SOURCES" \
+    --save-every=$SAVE_EVERY --resume-from-step=$RESUME \
     --model-tag=$TAG --run=$WANDB_RUN
 
 # V0's SFT recipe, unchanged (512 sequences per step as in V0, not the d8 pretraining batch)
@@ -46,3 +49,4 @@ python -m scripts.chat_sft \
     --run=$WANDB_RUN
 
 python -m scripts.evaluate --model sft:$TAG --output results/${TAG}.json
+python -m scripts.dump_completions --model sft:$TAG --out results/${TAG}.full.jsonl   # tools/failure_modes.py

@@ -1,0 +1,20 @@
+{
+  "comment": "best-model branch (experiments/best-model.md). post_sft.json plus: codeparrot_all (all 10 files, for d14), codeparrot_fn (P2 filter), smoltalk_nm (no math). Shared names keep their specs, so jobs on older configs do not rebuild them.",
+  "pretrain": {
+    "fineweb": {"registry": "fineweb", "num_shards": 4},
+    "finemath": {"registry": "finemath", "num_shards": 8},
+    "codeparrot": {"registry": "codeparrot", "num_shards": 4},
+    "codeparrot_all": {"registry": "codeparrot", "num_shards": 10},
+    "codeparrot_fn": {"registry": "codeparrot", "num_shards": 10, "filter": "my_filters:code_functions"}
+  },
+  "sft": {
+    "gsm8k": {"registry": "gsm8k"},
+    "mbpp": {"registry": "mbpp"},
+    "tinygsm": {"registry": "tinygsm", "max_docs": 21000},
+    "smoltalk": {"registry": "smoltalk", "max_docs": 46000},
+    "tinygsm_l": {"registry": "tinygsm", "max_docs": 100000},
+    "metamathqa": {"registry": "metamathqa", "max_docs": 100000},
+    "magicoder": {"registry": "magicoder"},
+    "smoltalk_nm": {"registry": "smoltalk", "max_docs": 46000, "filter": "my_filters:smoltalk_no_math"}
+  }
+}

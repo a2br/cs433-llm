@@ -20,6 +20,7 @@ DATA_CONFIG="${DATA_CONFIG:-configs/data/post_sft.json}"
 RL_MATH_TOKENS="${RL_MATH_TOKENS:-0}"                      # >0 or RL_CODE_TOKENS>0: chat_rl after SFT
 RL_CODE_TOKENS="${RL_CODE_TOKENS:-0}"
 SKIP_SFT="${SKIP_SFT:-}"                                   # 1: RL from an existing sft:<base>-<VARIANT>
+RL_SUFFIX="${RL_SUFFIX:-}"                                 # RL output tag <base>-<VARIANT><RL_SUFFIX> (several RL runs per SFT)
 
 command -v uv &> /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
 [ -d ".venv" ] || uv venv
@@ -40,10 +41,13 @@ for base in $BASES; do
             --val-every=-1 --save-every=-1 \
             --run=$WANDB_RUN
         python -m scripts.evaluate --model sft:$out --output results/$out.json --save-outputs results/$out.jsonl
+        python -m scripts.dump_completions --model sft:$out --out results/$out.full.jsonl
     fi
     if [ -n "$do_rl" ]; then
-        python -m scripts.chat_rl --model-tag=$out --output-tag=$out \
+        rl_out=$out$RL_SUFFIX
+        python -m scripts.chat_rl --model-tag=$out --output-tag=$rl_out \
             --math-tokens=$RL_MATH_TOKENS --code-tokens=$RL_CODE_TOKENS --run=$WANDB_RUN
-        python -m scripts.evaluate --model rl:$out --output results/$out-rl.json --save-outputs results/$out-rl.jsonl
+        python -m scripts.evaluate --model rl:$rl_out --output results/$rl_out-rl.json --save-outputs results/$rl_out-rl.jsonl
+        python -m scripts.dump_completions --model rl:$rl_out --out results/$rl_out-rl.full.jsonl
     fi
 done
