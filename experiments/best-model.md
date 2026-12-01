@@ -135,3 +135,37 @@ style, and the scout's `nochat` SFT (no SmolTalk) was the only SFT mix with arit
 | 5164971 | `ncsh` | gsm8k:6, gsm8k_short:12, mbpp:16, tinygsm_l:1, magicoder:1 | 3e7 + 3e7 |
 
 Compare with `cgnm` (25.15; arithmetic 27.5%, 42% of arithmetic answers without a calculator call).
+
+### Round 3 results (d14, single run each)
+
+| Model | Score | mbpp | py_math | arith | gsm8k | C_total (% of B) |
+|---|---|---|---|---|---|---|
+| `cgnm` SFT | 21.79 | 6.6 | 53.0 | 16.0 | 11.6 | 96.7 |
+| `cgnm` + RL | 25.15 | 4.4 | 51.0 | 27.5 | 17.7 | 99.8 |
+| `nc` SFT | 18.35 | 7.7 | 48.5 | 7.0 | 10.2 | 95.5 |
+| `nc` + RL | 24.41 | 8.8 | 52.0 | 18.5 | 18.4 | 98.7 |
+| `ncsh` SFT | 22.16 | 7.7 | 55.5 | 10.5 | 15.0 | 95.4 |
+| **`ncsh` + RL** | **28.10** | **11.0** | 53.0 | **28.0** | **20.4** | 98.5 |
+
+Math diagnosis (`tools/math_diagnosis.py`: each answer goes to the first stage that broke; % of the subset):
+
+| Model | Subset | correct | tool decision | invented numbers | calc syntax | copying | stopping | plan |
+|---|---|---|---|---|---|---|---|---|
+| `cgnm` SFT | arith | 16 | 78 | 0 | 0 | 0 | 6 | 0 |
+| `cgnm` + RL | arith | 28 | 40 | 12 | 0 | 0 | 16 | 3 |
+| `nc` SFT | arith | 6 | 1 | 12 | 0 | 2 | 76 | 4 |
+| `nc` + RL | arith | 19 | 3 | 8 | 0 | 2 | 64 | 4 |
+| `ncsh` SFT | arith | 12 | 3 | 15 | 0 | 0 | 62 | 8 |
+| `ncsh` + RL | arith | 26 | 8 | 16 | 0 | 4 | 42 | 4 |
+| `cgnm` SFT | gsm8k | 13 | 4 | 13 | 1 | 5 | 6 | 59 |
+| `cgnm` + RL | gsm8k | 20 | 3 | 5 | 0 | 5 | 3 | 63 |
+| `nc` SFT | gsm8k | 11 | 1 | 9 | 0 | 7 | 11 | 61 |
+| `nc` + RL | gsm8k | 18 | 1 | 7 | 0 | 5 | 7 | 62 |
+| `ncsh` SFT | gsm8k | 17 | 1 | 10 | 0 | 2 | 10 | 60 |
+| `ncsh` + RL | gsm8k | 20 | 1 | 6 | 1 | 9 | 4 | 59 |
+
+- **New best: `ncsh` + RL, 28.10** (+2.95 over `cgnm` + RL, single run), with the best mbpp_easy so far (11.0%).
+- **Arithmetic is a stopping problem.** Without SmolTalk the tool decision is solved (≤ 8% no call); the failure moves to
+  stopping after the right value (42–76%). Short GSM8K and RL both reduce it (76 → 62 → 42%).
+- **gsm8k_easy is a planning problem in every model:** ~60% wrong operations, unchanged by SFT mix or RL.
+- Calculator syntax is never the problem (≤ 1%); invented numbers (misread or mental arithmetic) are 5–16%.
