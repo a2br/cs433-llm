@@ -10,7 +10,7 @@ Never put personal GitHub credentials, `gh` logins or SSH agent forwarding on Ku
 | Data, tokenizer, checkpoints | `/scratch/$USER/nanochat` (`NANOCHAT_BASE_DIR`). **Files older than 30 days are deleted.** |
 | Logs | `~/cs433-llm/logs/<name>-<jobid>.out` |
 | Results JSON + status | `~/cs433-llm/results/<jobid>/`, copied to `kuma-results/<jobid>/` on your laptop |
-| Shared with the team | `/work/cs-433/<team>/` (keeper checkpoints, prepared data, results) |
+| Shared with the team | `/work/cs-433/ghost-summoners/` (keeper checkpoints, prepared data, results; debierre, yqian, gfischer by ACL) |
 
 Limits (checked 2026-11-28): 24 h per job, 4 GPUs per user at once, L40S with 45 GB usable.
 The baseline takes ~3–3.5 h on one L40S (estimate; the A100 figure is 1.7 h).
@@ -90,6 +90,8 @@ ssh kuma 'mkdir -p /work/cs-433/<team>/ckpt && rsync -a /scratch/$USER/nanochat/
 ```bash
 ssh kuma 'mkdir -p /work/cs-433/<team> && chmod 2700 /work/cs-433/<team> && setfacl -m u:<a>:rwx,u:<b>:rwx -m d:u:<a>:rwx,d:u:<b>:rwx /work/cs-433/<team>'
 ```
+
+Our folder is `/work/cs-433/ghost-summoners`. `rsync -a` keeps the source modes, which can zero the ACL mask (teammates then see `#effective:---`): after copying, run `setfacl -R -m m::rwx /work/cs-433/ghost-summoners/<copied dir>`.
 
 ## Out of GPU memory
 

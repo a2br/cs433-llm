@@ -74,7 +74,7 @@ P2 (d8 pretraining, V0 SFT readout):
 | d14 + `cgnm` SFT | 21.79 | 6.6 | 53.0 | 16.0 | 11.6 | 20% | 96.7 |
 | **d14 + `cgnm` SFT + RL 3e7 + 3e7** | **25.15** | 4.4 | 51.0 | 27.5 | 17.7 | 58% | **99.8** |
 
-Ledger: pretraining 2.79e18, SFT 1.14e17, RL 9.18e16. Checkpoints: `chatsft_checkpoints/d14-333-cgnm`, `chatrl_checkpoints/d14-333-cgnm` (in `/scratch/debierre/nanochat`).
+Ledger: pretraining 2.79e18, SFT 1.14e17, RL 9.18e16. Checkpoints: `chatsft_checkpoints/d14-333-cgnm`, `chatrl_checkpoints/d14-333-cgnm` (in `/scratch/debierre/nanochat`); copies in `/work/cs-433/ghost-summoners/ckpt/` (RL: final step 1358 only).
 Single seed. Pretraining 6.8 h on one L40S (105k tok/s), SFT + RL + evals 2.8 h.
 
 - Scale works: d14 vs d8 with the same V0 SFT, 13.93 vs 9.39; with the best post-training, 25.15 vs ~17 at d8.
