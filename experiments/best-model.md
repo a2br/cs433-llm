@@ -101,3 +101,23 @@ failures are 108 of 117 wrong plan. Each variant runs on the 3 P1-d bases and co
 | 5162836 | `cgnm` + RL `-m2` | RL on math only, 2e7 math + 0 code (same RL compute) |
 | 5162837 | `cgst` + RL | `smoltalk_st`: also drops math in answers, LaTeX, math keywords in questions |
 | 5162838 | `cgsh` + RL | `gsm8k_short:24` (solutions with 1–2 calculator calls) instead of `gsm8k:12` |
+
+### Round 2 results (mean ± sd over 3 bases; calc = arithmetic answers with a calculator call)
+
+| Variant | Score | Per base | mbpp | py_math | arith | gsm8k | calc |
+|---|---|---|---|---|---|---|---|
+| `cgnm` + RL 1e7 + 1e7 (reference) | 16.87 ± 1.16 | 16.65 / 15.83 / 18.11 | 3.7 | 37.0 | 17.5 | 9.3 | 73% |
+| `cgnm` + RL math only 2e7 | 15.50 ± 2.35 | 14.35 / 13.95 / 18.20 | 0.4 | 36.2 | 13.7 | 11.8 | 83% |
+| `cgst` SFT | 13.10 ± 1.37 | 11.74 / 14.48 / 13.07 | 3.3 | 34.8 | 7.0 | 7.3 | 25% |
+| `cgst` + RL | 16.53 ± 2.58 | 17.76 / 13.56 / 18.26 | 4.0 | 35.7 | 16.7 | 9.8 | 71% |
+| `cgsh` SFT | 14.16 ± 1.31 | 13.02 / 13.85 / 15.60 | 3.7 | 38.0 | 5.0 | 10.0 | 8% |
+| `cgsh` + RL | 17.12 ± 0.56 | 16.84 / 16.75 / 17.76 | 4.8 | 37.0 | 15.8 | 10.9 | 60% |
+
+Arithmetic outcomes after RL (600 answers per variant): correct / no calculator / right value then extra steps / wrong expression:
+reference 17 / 28 / 24 / 32%, math-only RL 15 / 17 / 32 / 36%, `cgst` 18 / 31 / 19 / 32%, `cgsh` 17 / 39 / 25 / 19%.
+
+- **No variant beats the reference after RL.** `cgsh` +0.25 (paired +0.19 / +0.92 / −0.35), `cgst` −0.3, math-only RL −1.4.
+- **SFT gains are erased by RL:** `cgst` and `cgsh` SFT are +1.0 and +2.0 over `cgnm` SFT, but all land at 16.5–17.1 after RL.
+- **The failures move, the accuracy does not:** each change removes one arithmetic failure type and grows another; arithmetic stays at 14–18%.
+- **Code RL matters for mbpp:** without it, mbpp_easy falls to 0.4%.
+- d8 looks saturated on arithmetic after RL; d14 already reaches 27.5%. Next candidates have to be tested at d14.
