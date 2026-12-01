@@ -42,3 +42,31 @@ def code_functions(doc, record):
         return False
     documented = sum(ast.get_docstring(f) is not None for f in funcs) + text.count("\n#")
     return documented >= 1
+
+
+# --- SmolTalk, stricter: also math in the answers --------------------------------------------------------
+# After `smoltalk_no_math`, RL still leaves 42% of arithmetic prompts without a calculator call at d14 (best-model.md).
+# Also drop conversations whose answers do math in prose or LaTeX, and any math keyword in the question.
+_LATEX = re.compile(r"\\frac|\\sqrt|\\times|\\cdot|\$\$|\\\(|\\\[")
+_ARITH_WORDS = re.compile(r"\b\d+(?:\.\d+)?\s*(plus|minus|times|divided by|multiplied by|squared|percent)\b", re.I)
+
+
+def smoltalk_no_math_strict(doc, record):
+    if not smoltalk_no_math(doc, record):
+        return False
+    user = " ".join(m["content"] for m in doc["messages"] if m["role"] == "user")
+    answer = " ".join(m["content"] for m in doc["messages"] if m["role"] == "assistant")
+    if _MATH_WORDS.search(user) or _ARITH_WORDS.search(user + " " + answer) or _LATEX.search(answer):
+        return False
+    return len(_EXPR.findall(answer)) < 2
+
+
+# --- GSM8K, short solutions -------------------------------------------------------------------------------
+# At d14 the model often reaches the right value with the calculator and then adds invented steps. gsm8k_easy
+# has <= 2 calculation steps: keep solutions with at most 2 calculator calls.
+def gsm8k_short(doc, record):
+    calls = 0
+    for m in doc["messages"]:
+        if m["role"] == "assistant" and isinstance(m["content"], list):
+            calls += sum(p.get("type") == "python" for p in m["content"])
+    return 1 <= calls <= 2
