@@ -79,19 +79,30 @@ tools/kuma-submit --runner runs/experiment.sh TAG=<tag> RESUME_STEP=<step>
 
 (`runs/baseline.sh` saves only at the end, so give it enough `--time`.)
 
-## Keep checkpoints off /scratch
+## Share a run with the team
+
+Nothing is shared by default: checkpoints stay in your `/scratch` (deleted after 30 days), logs and results in your home.
+To keep a run and make it available to the team, run from your laptop:
 
 ```bash
-ssh kuma 'mkdir -p /work/cs-433/<team>/ckpt && rsync -a /scratch/$USER/nanochat/chatsft_checkpoints/<tag> /work/cs-433/<team>/ckpt/'
+tools/kuma-share d14-333-cgnm 5136165 --note "final pipeline"   # final SFT/RL checkpoints of the tag + the job's log, results, completions
+tools/kuma-share --stage base --optim d14-333                    # a base checkpoint with optimizer, to resume pretraining
+tools/kuma-share --list                                          # what is shared (INDEX.tsv) and the folder size
 ```
 
-`/work/cs-433` belongs to `hpc-courses-cs-433`, i.e. the whole course: never open a team folder with group permissions. Whoever creates it keeps it private and adds the teammates by ACL:
+It copies the last step only (model + meta; optimizer with `--optim`) into `/work/cs-433/ghost-summoners/`
+(`ckpt/{base,chatsft,chatrl}/<tag>/`, `results/<jobid>/`), adds a line to `INDEX.tsv` and restores the team's ACL mask.
+To use a shared checkpoint, copy it into your own base dir: `rsync -a /work/cs-433/ghost-summoners/ckpt/chatsft/<tag> /scratch/$USER/nanochat/chatsft_checkpoints/`.
+
+The team folder: `/work/cs-433` belongs to `hpc-courses-cs-433`, i.e. the whole course, so never open a folder there with
+group permissions. Ours was created private, with the teammates added by ACL:
 
 ```bash
 ssh kuma 'mkdir -p /work/cs-433/<team> && chmod 2700 /work/cs-433/<team> && setfacl -m u:<a>:rwx,u:<b>:rwx -m d:u:<a>:rwx,d:u:<b>:rwx /work/cs-433/<team>'
 ```
 
-Our folder is `/work/cs-433/ghost-summoners`. `rsync -a` keeps the source modes, which can zero the ACL mask (teammates then see `#effective:---`): after copying, run `setfacl -R -m m::rwx /work/cs-433/ghost-summoners/<copied dir>`.
+Copying by hand (`cp`, `rsync -a`) keeps the source modes, which can zero the ACL mask (teammates see `#effective:---`):
+then run `setfacl -R -m m::rwx` on what you copied.
 
 ## Out of GPU memory
 

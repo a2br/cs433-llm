@@ -1,0 +1,88 @@
+#!/bin/bash
+# Share a run you want to keep with the team, from your laptop. Nothing is shared unless you run this.
+#
+#   tools/kuma-share [options] TAG [JOBID]
+#
+#   tools/kuma-share d14-333-cgnm 5136165          # final SFT and RL checkpoints of the tag + that job's log and results
+#   tools/kuma-share --stage base --optim d14-333  # base checkpoint with its optimizer (to resume pretraining)
+#   tools/kuma-share --list                        # what the team folder holds
+#
+# Options:
+#   --stage S   base, sft or rl; repeatable (default: every stage that exists for TAG)
+#   --step N    that step instead of the last one
+#   --optim     also copy the optimizer state (large; only needed to resume training)
+#   --note TXT  one line for the index (what the run is, why it is kept)
+#
+# Copies into $TEAM_DIR (default /work/cs-433/ghost-summoners), readable by the team only (ACLs, see KUMA.md):
+#   ckpt/{base,chatsft,chatrl}/<tag>/   model_<step>.pt + meta_<step>.json (+ optim with --optim)
+#   results/<jobid>/                    job log, status, results/*.json and the tag's full completions
+#   INDEX.tsv                           one line per shared item: date, who, what, step, job, commit, score, note
+# Your own checkpoints in /scratch are not touched (and are still deleted after 30 days).
+set -euo pipefail
+
+HOST="${KUMA_HOST:-kuma}"
+TEAM_DIR="${TEAM_DIR:-/work/cs-433/ghost-summoners}"
+STAGES=""; STEP=""; OPTIM=""; NOTE=""; TAG=""; JOB=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --stage) STAGES="$STAGES $2"; shift 2 ;;
+        --step) STEP="$2"; shift 2 ;;
+        --optim) OPTIM=1; shift ;;
+        --note) NOTE="$2"; shift 2 ;;
+        --list) ssh "$HOST" "column -t -s \$'\t' $TEAM_DIR/INDEX.tsv 2>/dev/null || echo 'no INDEX.tsv yet'; du -sh $TEAM_DIR"; exit 0 ;;
+        -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
+        -*) echo "unknown option $1" >&2; exit 2 ;;
+        *) if [ -z "$TAG" ]; then TAG="$1"; else JOB="$1"; fi; shift ;;
+    esac
+done
+[ -n "$TAG" ] || { sed -n '2,21p' "$0"; exit 2; }
+NOTE="${NOTE//$'\t'/ }"
+
+ARGS="$(printf '%q ' "$TEAM_DIR" "$TAG" "$JOB" "${STAGES:-base sft rl}" "$STEP" "$OPTIM" "$NOTE")"   # ssh joins args into one string
+ssh "$HOST" "bash -s -- $ARGS" <<'REMOTE'
+set -euo pipefail
+TEAM="$1"; TAG="$2"; JOB="$3"; STAGES="$4"; STEP="$5"; OPTIM="$6"; NOTE="$7"
+BASE="/scratch/$USER/nanochat"
+[ -d "$TEAM" ] || { echo "no team folder $TEAM (create it as in KUMA.md)" >&2; exit 1; }
+index() { [ -f "$TEAM/INDEX.tsv" ] || printf 'date\twho\twhat\tstep\tjob\tcommit\tscore\tnote\n' > "$TEAM/INDEX.tsv"; printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%F)" "$USER" "$@" >> "$TEAM/INDEX.tsv"; }
+score() {  # final score (%) of results/<name>.json in $1, if any
+    python3 -c "import json,sys; print(round(100*json.load(open(sys.argv[1]))['summary']['final_score'],2))" "$1" 2>/dev/null || echo -
+}
+shared=0
+for s in $STAGES; do
+    case "$s" in base) d=base_checkpoints; out=base ;; sft) d=chatsft_checkpoints; out=chatsft ;; rl) d=chatrl_checkpoints; out=chatrl ;;
+        *) echo "unknown stage $s" >&2; exit 1 ;; esac
+    src="$BASE/$d/$TAG"
+    [ -d "$src" ] || continue
+    step="$STEP"
+    [ -n "$step" ] || step="$(ls "$src" | sed -n 's/^model_\([0-9]*\)\.pt$/\1/p' | sort -n | tail -1)"
+    [ -f "$src/model_$step.pt" ] || { echo "no $src/model_$step.pt" >&2; exit 1; }
+    dst="$TEAM/ckpt/$out/$TAG"
+    mkdir -p "$dst"
+    files=("$src/model_$step.pt" "$src/meta_$step.json")
+    [ -z "$OPTIM" ] || files+=("$src"/optim_"$step"_rank*.pt)
+    cp "${files[@]}" "$dst"/
+    echo "shared $out/$TAG step $step -> $dst"
+    index "$out/$TAG" "$step" "${JOB:--}" - - "$NOTE"
+    shared=1
+done
+if [ -n "$JOB" ]; then
+    dst="$TEAM/results/$JOB"
+    mkdir -p "$dst"
+    cp ~/cs433-llm/logs/*-"$JOB".out "$dst"/ 2>/dev/null || echo "no log for job $JOB"
+    if [ -d ~/cs433-llm/results/"$JOB" ]; then cp -r ~/cs433-llm/results/"$JOB"/. "$dst"/; fi
+    commit="$(sed -n 's/.*commit=\([0-9a-f]*\).*/\1/p' "$dst/status" 2>/dev/null)"
+    for wt in ~/wt/"${commit:-none}"*; do   # full completions are only in the job's worktree
+        [ -d "$wt/results" ] && cp "$wt"/results/"$TAG"*.full.jsonl "$dst"/ 2>/dev/null || true
+    done
+    best="-"
+    for f in "$dst/$TAG-rl.json" "$dst/$TAG.json"; do [ -f "$f" ] && { best="$(score "$f")"; break; }; done
+    echo "shared job $JOB -> $dst (score $best)"
+    index "results/$JOB" - "$JOB" "${commit:--}" "$best" "$NOTE"
+    shared=1
+fi
+[ "$shared" = 1 ] || { echo "nothing found for tag $TAG in $BASE (stages: $STAGES)" >&2; exit 1; }
+# copies keep the source modes, which can zero the ACL mask: give the team its access back
+setfacl -R -m m::rwx "$TEAM/ckpt" "$TEAM/results" 2>/dev/null || true
+setfacl -m m::rwx "$TEAM/INDEX.tsv"
+REMOTE
