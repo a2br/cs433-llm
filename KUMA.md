@@ -85,7 +85,11 @@ tools/kuma-submit --runner runs/experiment.sh TAG=<tag> RESUME_STEP=<step>
 ssh kuma 'mkdir -p /work/cs-433/<team>/ckpt && rsync -a /scratch/$USER/nanochat/chatsft_checkpoints/<tag> /work/cs-433/<team>/ckpt/'
 ```
 
-Whoever creates `/work/cs-433/<team>` runs `chmod g+rwxs` on it, so all three of us can write there.
+`/work/cs-433` belongs to `hpc-courses-cs-433`, i.e. the whole course: never open a team folder with group permissions. Whoever creates it keeps it private and adds the teammates by ACL:
+
+```bash
+ssh kuma 'mkdir -p /work/cs-433/<team> && chmod 2700 /work/cs-433/<team> && setfacl -m u:<a>:rwx,u:<b>:rwx -m d:u:<a>:rwx,d:u:<b>:rwx /work/cs-433/<team>'
+```
 
 ## Out of GPU memory
 

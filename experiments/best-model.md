@@ -1,6 +1,6 @@
 # Best model (branch `best-model`, off main)
 
-Status: d8 post-training and P2 done; `cg-r3` and `d14-333` running. Combines P1 (mix), the post-training scout (`claude/explore-post-train-819950`) and `experiments/failure-modes.md`.
+Status: done 2026-12-01. **Final pipeline (d14 + `cgnm` SFT + RL 3e7): 25.15 at 99.8% of B** (V0: 8.00). Combines P1 (mix), the post-training scout (`claude/explore-post-train-819950`) and `experiments/failure-modes.md`.
 
 ## Plan
 
@@ -55,7 +55,7 @@ Every evaluation also writes `results/<tag>.full.jsonl` (`scripts/dump_completio
 | `code` SFT + RL 1e7 (scout) | 16.10 ± 0.92 | 17.02 / 16.09 / 15.18 | 20.7 / 11.5 | 4.0 | 37.3 | 7.8 | 15.2 | 34% |
 | `codegsm` SFT + RL 1e7 | 13.35 ± 0.84 | 12.63 / 14.27 / 13.15 | 19.5 / 7.2 | 2.9 | 36.0 | 2.7 | 11.8 | 8% |
 | **`cgnm` SFT + RL 1e7** | **16.87 ± 1.16** | 16.65 / 15.83 / 18.11 | 20.3 / **13.4** | 3.7 | 37.0 | **17.5** | 9.3 | **88%** |
-| `codegsm` SFT + RL 3e7 | 15.8 (seed 42 only) | 15.8 / – / – | 17.4 / 14.2 | 3.3 | 31.5 | 13.5 | 15.0 | |
+| `codegsm` SFT + RL 3e7 | 17.47 ± 2.38 | 15.82 / 20.20 / 16.39 | | 2.9 | 39.3 | 10.8 | 16.8 | |
 
 Calculator use: share of arithmetic answers with a `<|python_start|>` call (seed 42 base, `tools/failure_modes.py`).
 
@@ -66,12 +66,26 @@ P2 (d8 pretraining, V0 SFT readout):
 | P1-d, seeds 42 / 1 | 9.62 / 10.17 | 11.7 / 7.5, 13.0 / 7.4 | – | 1.140 / 0.845 / 0.611 | 0.4756 / 0.4759 |
 | `p2-fn`, seeds 42 / 1 | 8.16 / 4.73 | 11.4 / 4.9, 6.5 / 2.9 | 3.3 / 19.5 / 8.5 / 1.4, 0.0 / 13.0 / 3.0 / 2.7 | 1.151 / 0.857 / 0.565 (one seed) | 0.4785 / 0.4786 |
 
-## Findings
+## Final pipeline at d14 (jobs 5133433, 5136165)
+
+| Stage | Score | mbpp | py_math | arith | gsm8k | arith calc use | C_total (% of B) |
+|---|---|---|---|---|---|---|---|
+| d14 + V0 SFT (readout) | 13.93 | 4.4 | 39.0 | 3.5 | 8.8 | 2% | 94.6 |
+| d14 + `cgnm` SFT | 21.79 | 6.6 | 53.0 | 16.0 | 11.6 | 20% | 96.7 |
+| **d14 + `cgnm` SFT + RL 3e7 + 3e7** | **25.15** | 4.4 | 51.0 | 27.5 | 17.7 | 58% | **99.8** |
+
+Ledger: pretraining 2.79e18, SFT 1.14e17, RL 9.18e16. Checkpoints: `chatsft_checkpoints/d14-333-cgnm`, `chatrl_checkpoints/d14-333-cgnm` (in `/scratch/debierre/nanochat`).
+Single seed. Pretraining 6.8 h on one L40S (105k tok/s), SFT + RL + evals 2.8 h.
+
+- Scale works: d14 vs d8 with the same V0 SFT, 13.93 vs 9.39; with the best post-training, 25.15 vs ~17 at d8.
+- python_math 51–53%: wrong answers fall from ~60% (d8) to 45%. mbpp_easy stays at 4–7% (6 vs 4 problems of 91: noise).
+- Arithmetic with the calculator is right 46% of the time (53/116), but 42% of answers still skip it.
+
 
 - **SmolTalk without math + RL is the best pipeline so far: 16.87 ± 1.16.** RL then makes the model call the calculator on
   88% of arithmetic prompts (8% with full SmolTalk), and arithmetic goes 2.7 → 17.5%. Without the filter, RL does not find the calculator.
 - **The best SFT mix is not the best start for RL.** `codegsm` beats `code` after SFT (+0.9) but loses after RL (13.35 vs 16.10).
   Choose SFT recipes by their post-RL score.
-- **More RL tokens help:** 3e7 vs 1e7 on the same base, +3.2 (seed 42; other bases running).
+- **More RL tokens help:** 3e7 vs 1e7 on `codegsm`, +4.1 (17.47 vs 13.35, paired over 3 bases).
 - **P2 rejected:** −3.4 points on average, with worse SFT val bpb, despite a better bpb on (unfiltered) code. The filtered
   set is 2× repeated at d8 and less diverse. d14 keeps unfiltered `codeparrot_all`.
