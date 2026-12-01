@@ -89,3 +89,15 @@ Single seed. Pretraining 6.8 h on one L40S (105k tok/s), SFT + RL + evals 2.8 h.
 - **More RL tokens help:** 3e7 vs 1e7 on `codegsm`, +4.1 (17.47 vs 13.35, paired over 3 bases).
 - **P2 rejected:** −3.4 points on average, with worse SFT val bpb, despite a better bpb on (unfiltered) code. The filtered
   set is 2× repeated at d8 and less diverse. d14 keeps unfiltered `codeparrot_all`.
+
+## Round 2: arithmetic (submitted 2026-12-01, commit c88c621)
+
+At d14, arithmetic failures are 81 no calculator, 33 right value then extra steps, 30 wrong expression (of 200); gsm8k_easy
+failures are 108 of 117 wrong plan. Each variant runs on the 3 P1-d bases and compares with `cgnm` + RL 1e7 + 1e7 (16.87).
+
+| Job | Variant | Change |
+|---|---|---|
+| 5162835 | prep-r2 | builds `smoltalk_st`, `gsm8k_short` |
+| 5162836 | `cgnm` + RL `-m2` | RL on math only, 2e7 math + 0 code (same RL compute) |
+| 5162837 | `cgst` + RL | `smoltalk_st`: also drops math in answers, LaTeX, math keywords in questions |
+| 5162838 | `cgsh` + RL | `gsm8k_short:24` (solutions with 1–2 calculator calls) instead of `gsm8k:12` |
