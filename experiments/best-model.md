@@ -121,3 +121,17 @@ reference 17 / 28 / 24 / 32%, math-only RL 15 / 17 / 32 / 36%, `cgst` 18 / 31 / 
 - **The failures move, the accuracy does not:** each change removes one arithmetic failure type and grows another; arithmetic stays at 14–18%.
 - **Code RL matters for mbpp:** without it, mbpp_easy falls to 0.4%.
 - d8 looks saturated on arithmetic after RL; d14 already reaches 27.5%. Next candidates have to be tested at d14.
+
+## Round 3: no SmolTalk, at d14 (submitted 2026-12-01, commit 7e085d5)
+
+d14 final, arithmetic (200): 84 answers never call the calculator (3 correct); 79 transcribe the question exactly in the
+first call (47 correct, the rest add steps after it); 37 call it with other numbers or operations (6 correct).
+Transcription works; the failures are not calling and not stopping. The answers without a call open in SmolTalk's prose
+style, and the scout's `nochat` SFT (no SmolTalk) was the only SFT mix with arithmetic ≥ 16% before RL.
+
+| Job | Variant (on `d14-333`) | SFT mix | RL |
+|---|---|---|---|
+| 5164969 | `nc` | gsm8k:12, mbpp:16, tinygsm_l:1, magicoder:1 | 3e7 + 3e7 |
+| 5164971 | `ncsh` | gsm8k:6, gsm8k_short:12, mbpp:16, tinygsm_l:1, magicoder:1 | 3e7 + 3e7 |
+
+Compare with `cgnm` (25.15; arithmetic 27.5%, 42% of arithmetic answers without a calculator call).
