@@ -1,0 +1,17 @@
+{
+    "comment": "Small d4 proxy for SFT exploration",
+    "pretrain": {
+        "fineweb": {
+            "registry": "fineweb",
+            "num_shards": 4
+        },
+        "finemath": {
+            "registry": "finemath",
+            "num_shards": 1
+        },
+        "codeparrot": {
+            "registry": "codeparrot",
+            "num_shards": 1
+        }
+    }
+}

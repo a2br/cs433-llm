@@ -1,0 +1,11 @@
+{
+    "comment": "Exploratory SFT sources: baseline data plus MetaMathQA and Magicoder; mixture weights are set at training time.",
+    "sft": {
+        "gsm8k": {"registry": "gsm8k"},
+        "mbpp": {"registry": "mbpp"},
+        "tinygsm": {"registry": "tinygsm", "max_docs": 21000},
+        "smoltalk": {"registry": "smoltalk", "max_docs": 46000},
+        "metamathqa": {"registry": "metamathqa"},
+        "magicoder": {"registry": "magicoder"}
+    }
+}
