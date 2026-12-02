@@ -1,6 +1,6 @@
 # Best model (branch `best-model`, off main)
 
-Status: done 2026-12-01. **Final pipeline (d14 + `cgnm` SFT + RL 3e7): 25.15 at 99.8% of B** (V0: 8.00). Combines P1 (mix), the post-training scout (`claude/explore-post-train-819950`) and `experiments/failure-modes.md`.
+Live status: `STATUS.md`. Status: done 2026-12-01. **Final pipeline (d14 + `cgnm` SFT + RL 3e7): 25.15 at 99.8% of B** (V0: 8.00). Combines P1 (mix), the post-training scout (`claude/explore-post-train-819950`) and `experiments/failure-modes.md`.
 
 ## Plan
 

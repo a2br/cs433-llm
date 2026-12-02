@@ -15,6 +15,9 @@ TAG="${TAG:?set TAG}"                  # base and SFT checkpoint tag
 MIX="${MIX:?set MIX}"                  # pretraining mixture (json file or inline)
 DATA_CONFIG="${DATA_CONFIG:-configs/data/pt_mix.json}"
 DEPTH="${DEPTH:-8}"
+ASPECT="${ASPECT:-64}"                 # model_dim = DEPTH x ASPECT, rounded up to HEAD_DIM
+HEAD_DIM="${HEAD_DIM:-128}"
+SFT_MIX="${SFT_MIX:-gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1}"   # readout SFT (default: V0 recipe)
 ITERS="${ITERS:-3200}"                 # d8: 3200 x 256 x 1024 = 0.84B tokens = 20 tokens/param (scripts.plan_budget)
 BATCH="${BATCH:-256}"
 # NANOCHAT_SEED=<n> (env) gives a seed replicate: another weight init, same data order
@@ -32,7 +35,7 @@ python -m scripts.prepare_data --config "$DATA_CONFIG"
 [ -f "$NANOCHAT_BASE_DIR/tokenizer/tokenizer.pkl" ] || { echo "no tokenizer: run runs/prep_data.sh first"; exit 1; }
 
 python -m scripts.base_train \
-    --depth=$DEPTH --max-seq-len=1024 --window-pattern=L \
+    --depth=$DEPTH --aspect-ratio=$ASPECT --head-dim=$HEAD_DIM --max-seq-len=1024 --window-pattern=L \
     --mixture="$MIX" \
     --num-iterations=$ITERS --batch-size=$BATCH \
     --device-batch-size=32 \
@@ -40,10 +43,10 @@ python -m scripts.base_train \
     --save-every=$SAVE_EVERY --resume-from-step=$RESUME \
     --model-tag=$TAG --run=$WANDB_RUN
 
-# V0's SFT recipe, unchanged (512 sequences per step as in V0, not the d8 pretraining batch)
+# readout SFT, V0 recipe by default (512 sequences per step as in V0, not the d8 pretraining batch)
 python -m scripts.chat_sft \
     --model-tag=$TAG --output-tag=$TAG \
-    --mixture="gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1" \
+    --mixture="$SFT_MIX" \
     --batch-size=512 --device-batch-size=32 \
     --val-every=0 --save-every=-1 \
     --run=$WANDB_RUN
