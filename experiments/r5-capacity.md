@@ -59,3 +59,18 @@ from one SFT checkpoint, and `D-r3` is also H1's 100K arm.
 All at commit dbaa130, after prep-r5. Outputs: `results/d14-333-s4000-<arm>[-rl].json`, `results/sh1{2,6}[-s1|-s2].json` (+ `.full.jsonl`).
 
 ## Results
+
+### D at RL step 2100 (5.0e7 + 5.0e7 RL tokens, 87.1% of B; mid-schedule, RL LR not decayed)
+
+| Model | Score | mbpp | py | arith | gsm8k | % of B |
+|---|---|---|---|---|---|---|
+| `s4000-ncsh` SFT | 24.32 | 5.5 | 51.0 | 26.5 | 14.3 | ~84 |
+| `s4000-ncsh` + RL 5e7/5e7 (step 2100) | 28.19 | 9.9 | 52.0 | 32.5 | 18.4 | 87.1 |
+| best (`ncsh` + RL 3e7/3e7, full base) | 28.47 ± 0.52 | 8.8 | 54.5 | 29.5 | 21.1 | 98.5 |
+
+Arithmetic stages (%): correct 32, tool decision 26, invented 12, syntax 1, copying 2, **stopping 17** (best: 42 / 60), plan 10.
+gsm8k_easy: plan 60 (unchanged).
+
+- Same score as the best with 11% less of B. Arithmetic is the best so far (32.5%).
+- More RL cuts stopping (40 → 17%), but answers without a calculator call rise (8 → 26%). Compare with D-r3 (same SFT, 3e7).
+
