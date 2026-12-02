@@ -70,3 +70,12 @@ def gsm8k_short(doc, record):
         if m["role"] == "assistant" and isinstance(m["content"], list):
             calls += sum(p.get("type") == "python" for p in m["content"])
     return 1 <= calls <= 2
+
+
+def gsm8k_one_call(doc, record):
+    """GSM8K solutions with exactly one calculator call: the closest catalog examples of 'compute once, then answer'."""
+    calls = 0
+    for m in doc["messages"]:
+        if m["role"] == "assistant" and isinstance(m["content"], list):
+            calls += sum(p.get("type") == "python" for p in m["content"])
+    return calls == 1

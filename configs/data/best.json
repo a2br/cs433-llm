@@ -1,5 +1,5 @@
 {
-  "comment": "best-model branch (experiments/best-model.md). post_sft.json plus: codeparrot_all (all 10 files, for d14), codeparrot_fn (P2 filter), smoltalk_nm (no math). Shared names keep their specs, so jobs on older configs do not rebuild them. Round 2: smoltalk_st (stricter no-math), gsm8k_short (<= 2 calculator calls).",
+  "comment": "best-model branch (experiments/best-model.md). post_sft.json plus: codeparrot_all (all 10 files, for d14), codeparrot_fn (P2 filter), smoltalk_nm (no math). Shared names keep their specs, so jobs on older configs do not rebuild them. Round 2: smoltalk_st (stricter no-math), gsm8k_short (<= 2 calculator calls). Round 4: gsm8k_1c (exactly 1 calculator call).",
   "pretrain": {
     "fineweb": {
       "registry": "fineweb",
@@ -62,6 +62,10 @@
     "gsm8k_short": {
       "registry": "gsm8k",
       "filter": "my_filters:gsm8k_short"
+    },
+    "gsm8k_1c": {
+      "registry": "gsm8k",
+      "filter": "my_filters:gsm8k_one_call"
     }
   }
 }

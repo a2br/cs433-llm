@@ -20,6 +20,8 @@ DATA_CONFIG="${DATA_CONFIG:-configs/data/post_sft.json}"
 RL_MATH_TOKENS="${RL_MATH_TOKENS:-0}"                      # >0 or RL_CODE_TOKENS>0: chat_rl after SFT
 RL_CODE_TOKENS="${RL_CODE_TOKENS:-0}"
 SKIP_SFT="${SKIP_SFT:-}"                                   # 1: RL from an existing sft:<base>-<VARIANT>
+BASE_STEP="${BASE_STEP:-}"                                 # SFT from this base step (default: the last)
+TAG_SUFFIX="${TAG_SUFFIX:-}"                               # output tags <base><TAG_SUFFIX>-<VARIANT>
 RL_SUFFIX="${RL_SUFFIX:-}"                                 # RL output tag <base>-<VARIANT><RL_SUFFIX> (several RL runs per SFT)
 
 command -v uv &> /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -32,10 +34,10 @@ do_rl=""
 if [ "$RL_MATH_TOKENS" != 0 ] || [ "$RL_CODE_TOKENS" != 0 ]; then do_rl=1; python -m scripts.prepare_data --rl; fi
 
 for base in $BASES; do
-    out="$base-$VARIANT"
+    out="$base$TAG_SUFFIX-$VARIANT"
     if [ -z "$SKIP_SFT" ]; then
         python -m scripts.chat_sft \
-            --model-tag=$base --output-tag=$out \
+            --model-tag=$base --output-tag=$out ${BASE_STEP:+--model-step=$BASE_STEP} \
             --mixture="$SFT_MIX" --init-lr-frac=$SFT_LR_FRAC \
             --batch-size=$SFT_BATCH --device-batch-size=32 \
             --val-every=-1 --save-every=-1 \
