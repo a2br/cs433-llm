@@ -181,3 +181,28 @@ Reference: `ncsh` + RL on d14, 28.10 (single run). Score = ¼ per subset, so a p
 | 5171541 | B `d14-333-ncsh-m4c2` | RL shifted toward math | RL 4e7 math + 2e7 code from `sft:d14-333-ncsh` (same RL compute) |
 | 5171542 | D `d14-333-s4000-ncsh` | Pretraining FLOPs vs RL FLOPs | base step 4000 (79.7% of B, LR still at 22% of peak), `ncsh` SFT, RL 9e7 + 9e7 (~9%) |
 | 5171543–49 | C `c1`–`c4` (d8, SFT only, 3 bases) | Which GSM8K weighting stops after the answer | c1 `gsm8k:6,gsm8k_short:12` · c2 `gsm8k:4,gsm8k_short:8,gsm8k_1c:16` · c3 `gsm8k_short:8,gsm8k_1c:24` · c4 `gsm8k:6,gsm8k_1c:24`; all + `mbpp:16,tinygsm_l:1,magicoder:1`, no SmolTalk |
+
+### Round 4 C results (d8, SFT only, mean ± sd over 3 bases)
+
+| Run | Score | mbpp | py | arith | gsm8k |
+|---|---|---|---|---|---|
+| `cgsh` (round 2, with SmolTalk) | 14.16 ± 1.31 | 3.7 | 38.0 | 5.0 | 10.0 |
+| c1 `gsm8k:6,gsm8k_short:12` | 14.71 ± 1.38 | 1.8 | 35.0 | 13.8 | 8.2 |
+| c2 `+gsm8k_1c:16` | 14.77 ± 0.91 | 1.1 | 32.3 | 17.5 | 8.2 |
+| c3 `gsm8k_short:8,gsm8k_1c:24` | 15.57 ± 1.53 | 1.5 | 37.8 | 13.0 | 10.0 |
+| c4 `gsm8k:6,gsm8k_1c:24` | 13.92 ± 2.15 | 1.5 | 34.7 | 14.3 | 5.2 |
+
+Arithmetic failure stages (%, mean over 3 bases):
+
+| Run | correct | 1 tool | 2 invented | 3 syntax | 4 copy | 5 stop | 6 plan |
+|---|---|---|---|---|---|---|---|
+| `cgsh` | 5 | 90 | 1 | 0 | 0 | 3 | 1 |
+| c1 | 13 | 25 | 23 | 1 | 1 | 29 | 7 |
+| c2 | 17 | 23 | 18 | 1 | 1 | 32 | 8 |
+| c3 | 14 | 30 | 24 | 0 | 0 | 26 | 6 |
+| c4 | 15 | 25 | 19 | 0 | 1 | 34 | 6 |
+
+- No SmolTalk at d8 confirms d14: the no-call rate drops from 90% to 23–30%, arithmetic before RL goes from 5% to 13–17%.
+- **Single-call GSM8K does not fix stopping** (26–34% in every weighting). The four weightings are within noise.
+- Stopping examples: the right value is computed, then the model keeps going with a new operation on it.
+  This is what the RL reward targets, so the lever is RL (B, D), not the SFT mix. d14 keeps `ncsh`.
