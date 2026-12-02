@@ -57,6 +57,7 @@ from one SFT checkpoint, and `D-r3` is also H1's 100K arm.
 | 5178129 | x700m2 | resubmitted |
 | 5178130 | x700-r2 | H1 noise: x700 again with `NANOCHAT_SEED=1` (tag `d14-333-s4000-r2-x700`) |
 | 5178131 | D-f9 | H3: D's RL 9e7 + 9e7 rerun from `sft:d14-333-s4000-ncsh` (tag `-f9`), checkpoints every 100 steps |
+| 5178399 | d20-333 | H2 at d14 budget: d20 × 768 (12 × 64 heads), 4470 × 512 × 1024 (same FLOPs as d14), saves every 500, `ncsh` readout |
 | 5178132 | D-curve | scores D's RL checkpoints 300–1800 (step 2100: 28.19): where calculator use on arithmetic collapses |
 
 Resubmissions (5178127–32) run at commit c962eb9 (same code) with `WANDB_MODE=offline`, submitted with `sbatch` from the
@@ -79,4 +80,20 @@ gsm8k_easy: plan 60 (unchanged).
 
 - Same score as the best with 11% less of B. Arithmetic is the best so far (32.5%).
 - More RL cuts stopping (40 → 17%), but answers without a calculator call rise (8 → 26%). Compare with D-r3 (same SFT, 3e7).
+
+### H2 results: shape at d8 FLOPs (3 seeds each, `ncsh` SFT readout, no RL)
+
+| Shape | Score | Per seed (42 / 1 / 2) | mbpp | py | arith | gsm8k |
+|---|---|---|---|---|---|---|
+| d8 × 512 (`c1` on P1-d) | 14.71 ± 1.38 | 14.23 / 16.26 / 13.64 | 1.8 | 35.0 | 13.8 | 8.2 |
+| **d12 × 448** | **16.98 ± 1.43** | 17.34 / 18.20 / 15.41 | 1.1 | 38.7 | **20.0** | 8.2 |
+| d16 × 384 | 15.39 ± 1.68 | 13.45 / 16.31 / 16.42 | 0.7 | 40.0 | 15.2 | 5.7 |
+
+Paired by seed: d12 − d8 = +3.11 / +1.94 / +1.77 (mean +2.27, sd 0.74); d16 − d8 = −0.78 / +0.05 / +2.78 (noise).
+Arithmetic stages (d12 / d16): correct 20 / 15, tool 17 / 16, invented 14 / 14, stopping 42 / 47. gsm8k plan 68 / 64.
+
+- **H2 supported for moderate depth**: 1.5× deeper and 0.875× wider wins in every seed, mostly on arithmetic (+6) and python_math (+4).
+  Twice as deep and 0.75× wider gains nothing. Head dim 64 vs 128 is confounded.
+- Neither shape changes gsm8k planning (64–68%) or mbpp (≤ 2% at d8).
+- Next: d20 × 768 at the d14 budget (5178399), the same ratio as d12/d8.
 
