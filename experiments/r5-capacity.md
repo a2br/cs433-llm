@@ -47,14 +47,20 @@ from one SFT checkpoint, and `D-r3` is also H1's 100K arm.
 
 | Job | Name | Setup |
 |---|---|---|
-| 5176023 | prep-r5 | builds `tinygsm_xl` |
-| 5176036 | D-r3 | RL 3e7 + 3e7 from `sft:d14-333-s4000-ncsh` (H1 100K arm, H3 reference) |
-| 5176116 | x350 | H1, TinyGSM 350K |
+| 5176023 | prep-r5 | builds `tinygsm_xl` (done, 7 min) |
 | 5176065 | x700 | H1, TinyGSM 700K |
-| 5177867 | D-2100 | completions + score of `rl:d14-333-s4000-ncsh:2100` |
-| 5177020 | x700m2 | H1, TinyGSM 700K + Magicoder ×2 (commit c962eb9: same code, docs only) |
 | 5176102 / 5176104 / 5176113 | sh16, sh16-s1, sh16-s2 | H2, d16 × 384 |
 | 5176103 / 5176105 / 5176114 | sh12, sh12-s1, sh12-s2 | H2, d12 × 448 |
+| ~~5176036 / 5176116 / 5177020~~ | D-r3, x350, x700m2 | failed ~15:40: checkpoint writes refused on /scratch (`No space left on device` / `cannot be opened`, same event as D); x700m2: wandb timeout |
+| 5178127 | D-r3 | resubmitted |
+| 5178128 | x350 | resubmitted |
+| 5178129 | x700m2 | resubmitted |
+| 5178130 | x700-r2 | H1 noise: x700 again with `NANOCHAT_SEED=1` (tag `d14-333-s4000-r2-x700`) |
+| 5178131 | D-f9 | H3: D's RL 9e7 + 9e7 rerun from `sft:d14-333-s4000-ncsh` (tag `-f9`), checkpoints every 100 steps |
+| 5178132 | D-curve | scores D's RL checkpoints 300–1800 (step 2100: 28.19): where calculator use on arithmetic collapses |
+
+Resubmissions (5178127–32) run at commit c962eb9 (same code) with `WANDB_MODE=offline`, submitted with `sbatch` from the
+Kuma worktree because Kuma could not reach GitHub.
 
 All at commit dbaa130, after prep-r5. Outputs: `results/d14-333-s4000-<arm>[-rl].json`, `results/sh1{2,6}[-s1|-s2].json` (+ `.full.jsonl`).
 

@@ -58,17 +58,17 @@ V0 baseline (d12, web only, V0 SFT, 35% of B)                         8.00   1.1
 |---|---|---|---|
 | H1 | The logic failures (wrong operation, wrong algorithm) come from too little problem-solving data: 93% of compute is generic pretraining, ~2.5% SFT | Large SFT (all 700K TinyGSM, Magicoder ×2) on the step-4000 base, same RL | submitted |
 | H2 | At ~40M params a deeper, thinner model reasons better (MobileLLM) | d16×384 and d12×448 vs d8×512 at equal FLOPs, 3 seeds, `ncsh` readout | submitted |
-| H3 | Stopping on arithmetic is fixed by more RL, not by SFT data | D at 5e7/5e7 (step 2100) vs D-r3 3e7/3e7, same SFT | running |
+| H3 | Stopping on arithmetic is fixed by more RL, not by SFT data | D 5e7 (step 2100): stopping 42 → 17%, but 26% of arithmetic answers skip the calculator and are gibberish (drift: no arithmetic prompts in RL). D-r3 (3e7), D-curve, D-f9 (9e7) | partly supported |
+| H4 | The best RL step is before the end (drift on arithmetic) | D-curve, D-f9 checkpoints; validation may be used for checkpoint selection | queued |
 
 ## Jobs
 
 | Job | Name | Status |
 |---|---|---|
-| 5171542 | D-s4000 (RL 9e7/9e7) | failed at step 2200 (checkpoint write); step 2100 (5e7/5e7) kept |
-| 5177867 | D-2100: score of D at step 2100 | done: 28.19 (9.9 / 52.0 / 32.5 / 18.4) at 87.1% of B |
-| 5176023 | prep-r5 | done (7 min) |
-| 5176036, 5176116, 5176065, 5177020 | R5 H1: D-r3, x350, x700, x700m2 | running |
+| 5176065 | R5 x700 | running |
 | 5176102–5176114 | R5 H2: sh16 ×3, sh12 ×3 | running |
+| 5178127–5178131 | R5 H1/H3: D-r3, x350, x700m2 (resubmitted after the /scratch failure), x700-r2 (seed), D-f9 (RL 9e7) | queued |
+| 5178132 | D-curve: D's RL checkpoints 300–1800 | queued |
 
 Round 5 jobs: see `r5-capacity.md`.
 
