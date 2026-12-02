@@ -45,5 +45,14 @@ from one SFT checkpoint, and `D-r3` is also H1's 100K arm.
 
 | Job | Name | Setup |
 |---|---|---|
+| 5176023 | prep-r5 | builds `tinygsm_xl` |
+| 5176036 | D-r3 | RL 3e7 + 3e7 from `sft:d14-333-s4000-ncsh` (H1 100K arm, H3 reference) |
+| 5176116 | x350 | H1, TinyGSM 350K |
+| 5176065 | x700 | H1, TinyGSM 700K |
+| (retrying) | x700m2 | H1, TinyGSM 700K + Magicoder ×2 |
+| 5176102 / 5176104 / 5176113 | sh16, sh16-s1, sh16-s2 | H2, d16 × 384 |
+| 5176103 / 5176105 / 5176114 | sh12, sh12-s1, sh12-s2 | H2, d12 × 448 |
+
+All at commit dbaa130, after prep-r5. Outputs: `results/d14-333-s4000-<arm>[-rl].json`, `results/sh1{2,6}[-s1|-s2].json` (+ `.full.jsonl`).
 
 ## Results
