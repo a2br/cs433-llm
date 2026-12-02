@@ -215,8 +215,9 @@ Arithmetic failure stages (%, mean over 3 bases):
 | A `r2-ncsh` SFT (seed 1) | 24.01 | 7.7 | 54.0 | 16.0 | 18.4 | 65 |
 | D `s4000-ncsh` SFT (base step 4000) | 24.32 | 5.5 | 51.0 | 26.5 | 14.3 | 40 |
 | `ncsh` + RL 3e7/3e7 (round 3) | 28.10 | 11.0 | 53.0 | 28.0 | 20.4 | 42 |
+| A `r2-ncsh` + RL 3e7/3e7 (seed 1) | 28.84 | 6.6 | 56.0 | 31.0 | 21.8 | 60 |
 | B `ncsh-m4c2` + RL 4e7/2e7 | 25.41 | 2.2 | 48.5 | 28.5 | 22.4 | 40 |
 
-- SFT seed noise is ~2 points (22.16 vs 24.01).
+- SFT seed noise is ~2 points (22.16 vs 24.01). **The full `ncsh` recipe reproduces: 28.10 and 28.84, mean 28.47 ± 0.52.**
 - B: shifting RL to math gives +0.5 arith, +2.0 gsm8k but −8.8 mbpp (10 → 2 of 91), −4.5 py. Code RL stays at 3e7.
 - D's SFT from the not-yet-annealed base (LR at 22% of peak) already reaches 26.5% arith with 40% stopping, as low as after RL.
