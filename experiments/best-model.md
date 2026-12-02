@@ -221,3 +221,22 @@ Arithmetic failure stages (%, mean over 3 bases):
 - SFT seed noise is ~2 points (22.16 vs 24.01). **The full `ncsh` recipe reproduces: 28.10 and 28.84, mean 28.47 ± 0.52.**
 - B: shifting RL to math gives +0.5 arith, +2.0 gsm8k but −8.8 mbpp (10 → 2 of 91), −4.5 py. Code RL stays at 3e7.
 - D's SFT from the not-yet-annealed base (LR at 22% of peak) already reaches 26.5% arith with 40% stopping, as low as after RL.
+
+### Code diagnosis at d14 (`tools/code_diagnosis.py`, `tools/failure_modes.py`)
+
+mbpp_easy (91), counts:
+
+| Model | pass | passes visible, fails hidden | wrong answer on visible test | crash on visible test | of which TypeError / Syntax / Name |
+|---|---|---|---|---|---|
+| `ncsh` SFT | 7 | 3 | 50 | 31 | 12 / 5 / 7 |
+| `ncsh` + RL | 10 | 7 | 47 | 27 | 15 / 5 / 4 |
+| `r2-ncsh` + RL | 6 | 4 | 44 | 37 | 16 / 8 / 3 |
+
+python_math wrong answers: `ncsh` + RL 96 (79 wrong operation, 13 `//` instead of `/`, 4 other non-integer), `r2-ncsh` + RL 88 (77 / 6 / 5).
+39 of 200 python_math references are not integers.
+
+- **mbpp fails on the algorithm, not the format**: the right function name and signature, parseable code (syntax ≤ 9%),
+  in MBPP style, but the logic does not implement the description (e.g. `multiply_int` returns a factorial). About half fail the
+  test shown in the prompt; crashes are mostly type confusion (`tuple ** tuple`, slicing ints). Capability, not formatting.
+- **python_math has the gsm8k planning failure**: the TinyGSM format is perfect, the operation is wrong (inverse problems:
+  "had 25, now has 99, how many given" → 25 − 99). The `//` habit (TinyGSM `-> int`) costs 3–6.5% of python_math.
