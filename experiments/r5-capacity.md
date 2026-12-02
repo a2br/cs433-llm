@@ -38,7 +38,9 @@ Caveat: head dim 64 vs 128 changes with the shape.
 
 ## H3: more RL for stopping
 
-D (running): step-4000 base, `ncsh` SFT, RL 9e7 + 9e7. `D-r3` runs RL 3e7 + 3e7 on the same SFT, so H3 is read
+D (5171542): step-4000 base, `ncsh` SFT, RL 9e7 + 9e7. **Failed at RL step 2200** (4 h 57): the step-2200 checkpoint
+could not be written (transient /scratch error; writes work again). Step 2100 = 5.0e7 + 5.0e7 RL tokens is intact and is
+scored instead (job 5177867, `runs/dump.sh`, `results/rl_d14-333-s4000-ncsh_2100.full.jsonl`). `D-r3` runs RL 3e7 + 3e7 on the same SFT, so H3 is read
 from one SFT checkpoint, and `D-r3` is also H1's 100K arm.
 
 ## Jobs
@@ -49,6 +51,7 @@ from one SFT checkpoint, and `D-r3` is also H1's 100K arm.
 | 5176036 | D-r3 | RL 3e7 + 3e7 from `sft:d14-333-s4000-ncsh` (H1 100K arm, H3 reference) |
 | 5176116 | x350 | H1, TinyGSM 350K |
 | 5176065 | x700 | H1, TinyGSM 700K |
+| 5177867 | D-2100 | completions + score of `rl:d14-333-s4000-ncsh:2100` |
 | 5177020 | x700m2 | H1, TinyGSM 700K + Magicoder ×2 (commit c962eb9: same code, docs only) |
 | 5176102 / 5176104 / 5176113 | sh16, sh16-s1, sh16-s2 | H2, d16 × 384 |
 | 5176103 / 5176105 / 5176114 | sh12, sh12-s1, sh12-s2 | H2, d12 × 448 |

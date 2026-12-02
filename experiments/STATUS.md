@@ -28,7 +28,7 @@ V0 baseline (d12, web only, V0 SFT, 35% of B)                         8.00   1.1
          ├─ ncsh SFT 22.16 / 24.01 → RL 3e7/3e7 ★                     28.47 ± 0.52   8.8 / 54.5 / 29.5 / 21.1
          │  └─ B: RL 4e7 math / 2e7 code ✗                             25.41   2.2 / 48.5 / 28.5 / 22.4
          └─ base step 4000 (79.7% of B)
-            ├─ D: ncsh SFT 24.32 → RL 9e7/9e7                         ⏳
+            ├─ D: ncsh SFT 24.32 → RL 5e7/5e7 (crashed at 2200)        ⏳
             └─ R5 large SFT: ncsh RL 3e7 · TinyGSM 350K · 700K · 700K + Magicoder ×2   ⏳
 ```
 
@@ -58,13 +58,14 @@ V0 baseline (d12, web only, V0 SFT, 35% of B)                         8.00   1.1
 |---|---|---|---|
 | H1 | The logic failures (wrong operation, wrong algorithm) come from too little problem-solving data: 93% of compute is generic pretraining, ~2.5% SFT | Large SFT (all 700K TinyGSM, Magicoder ×2) on the step-4000 base, same RL | submitted |
 | H2 | At ~40M params a deeper, thinner model reasons better (MobileLLM) | d16×384 and d12×448 vs d8×512 at equal FLOPs, 3 seeds, `ncsh` readout | submitted |
-| H3 | Stopping on arithmetic is fixed by more RL, not by SFT data | D: RL 9e7/9e7 vs 3e7/3e7 on the same SFT | running |
+| H3 | Stopping on arithmetic is fixed by more RL, not by SFT data | D at 5e7/5e7 (step 2100) vs D-r3 3e7/3e7, same SFT | running |
 
 ## Jobs
 
 | Job | Name | Status |
 |---|---|---|
-| 5171542 | D-s4000 (RL 9e7/9e7) | running |
+| 5171542 | D-s4000 (RL 9e7/9e7) | failed at step 2200 (checkpoint write); step 2100 (5e7/5e7) kept |
+| 5177867 | D-2100: score of D at step 2100 | running |
 | 5176023 | prep-r5 | done (7 min) |
 | 5176036, 5176116, 5176065, 5177020 | R5 H1: D-r3, x350, x700, x700m2 | running |
 | 5176102–5176114 | R5 H2: sh16 ×3, sh12 ×3 | running |
