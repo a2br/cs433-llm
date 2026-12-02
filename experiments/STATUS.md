@@ -65,9 +65,9 @@ V0 baseline (d12, web only, V0 SFT, 35% of B)                         8.00   1.1
 | Job | Name | Status |
 |---|---|---|
 | 5171542 | D-s4000 (RL 9e7/9e7) | running |
-| 5176023 | prep-r5 | running |
-| 5176036, 5176116, 5176065, x700m2 | R5 H1: D-r3, x350, x700, x700m2 | queued after prep |
-| 5176102–5176114 | R5 H2: sh16 ×3, sh12 ×3 | queued after prep |
+| 5176023 | prep-r5 | done (7 min) |
+| 5176036, 5176116, 5176065, 5177020 | R5 H1: D-r3, x350, x700, x700m2 | running |
+| 5176102–5176114 | R5 H2: sh16 ×3, sh12 ×3 | running |
 
 Round 5 jobs: see `r5-capacity.md`.
 
