@@ -8,16 +8,16 @@
 #SBATCH --mem=32G
 #SBATCH --time=04:00:00
 
+# Submit from the repository root on Jed. Override NANOCHAT_BASE_DIR if needed.
 set -euo pipefail
-
-cd "$HOME/cs433-llm"
-source .venv/bin/activate
-
-export NANOCHAT_BASE_DIR=/scratch/$USER/cs433/nanochat
+cd "${SLURM_SUBMIT_DIR:-$PWD}"
+source "${VENV_DIR:-.venv}/bin/activate"
+export NANOCHAT_BASE_DIR="${NANOCHAT_BASE_DIR:-/scratch/$USER/nanochat}"
 export PYTHONUNBUFFERED=1
+export OMP_NUM_THREADS=1
 
 python -m scripts.prepare_data \
-    --config configs/data/sft_v1.json \
-    --num-workers 8
+    --config "${DATA_CONFIG:-configs/data/sft_v1.json}" \
+    --num-workers "${SLURM_CPUS_PER_TASK:-8}"
 
 echo "SFT data preparation completed."
