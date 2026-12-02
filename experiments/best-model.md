@@ -169,3 +169,15 @@ Math diagnosis (`tools/math_diagnosis.py`: each answer goes to the first stage t
   stopping after the right value (42–76%). Short GSM8K and RL both reduce it (76 → 62 → 42%).
 - **gsm8k_easy is a planning problem in every model:** ~60% wrong operations, unchanged by SFT mix or RL.
 - Calculator syntax is never the problem (≤ 1%); invented numbers (misread or mental arithmetic) are 5–16%.
+
+## Round 4 (submitted 2026-12-02, commit 36d0224)
+
+Reference: `ncsh` + RL on d14, 28.10 (single run). Score = ¼ per subset, so a point on arithmetic is worth a point on mbpp.
+
+| Job | Run | Question | Setup |
+|---|---|---|---|
+| 5171536 | prep-r4 | | builds `gsm8k_1c` (`my_filters:gsm8k_one_call`, exactly 1 calculator call) |
+| 5171537 | A `d14-333-r2-ncsh` | Noise of the post-training stage | `ncsh` SFT + RL 3e7 + 3e7 again, `NANOCHAT_SEED=1` |
+| 5171541 | B `d14-333-ncsh-m4c2` | RL shifted toward math | RL 4e7 math + 2e7 code from `sft:d14-333-ncsh` (same RL compute) |
+| 5171542 | D `d14-333-s4000-ncsh` | Pretraining FLOPs vs RL FLOPs | base step 4000 (79.7% of B, LR still at 22% of peak), `ncsh` SFT, RL 9e7 + 9e7 (~9%) |
+| 5171543–49 | C `c1`–`c4` (d8, SFT only, 3 bases) | Which GSM8K weighting stops after the answer | c1 `gsm8k:6,gsm8k_short:12` · c2 `gsm8k:4,gsm8k_short:8,gsm8k_1c:16` · c3 `gsm8k_short:8,gsm8k_1c:24` · c4 `gsm8k:6,gsm8k_1c:24`; all + `mbpp:16,tinygsm_l:1,magicoder:1`, no SmolTalk |
