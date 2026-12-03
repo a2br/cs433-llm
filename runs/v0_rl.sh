@@ -29,14 +29,22 @@ if [[ -e "$NANOCHAT_BASE_DIR/chatrl_checkpoints/$RL_TAG" ]]; then
     exit 2
 fi
 
+
+
 uv sync --extra gpu
 python_bin=".venv/bin/python"
 mkdir -p results
-before="results/${RL_TAG}-before.json"
+before="${BEFORE_JSON:-results/${RL_TAG}-before.json}"
 after="results/${RL_TAG}-after.json"
 
-"$python_bin" -m scripts.evaluate --device-type cuda --model "sft:$SFT_TAG:$SFT_STEP" \
-    --output "$before"
+
+
+if [[ ! -s "$before" ]]; then
+    "$python_bin" -m scripts.evaluate \
+        --device-type cuda \
+        --model "sft:$SFT_TAG:$SFT_STEP" \
+        --output "$before"
+fi
 "$python_bin" -m scripts.prepare_data --rl --num-workers 4
 "$python_bin" -m scripts.chat_rl --device-type cuda --source sft \
     --model-tag "$SFT_TAG" --model-step "$SFT_STEP" --output-tag "$RL_TAG" \
@@ -45,6 +53,9 @@ after="results/${RL_TAG}-after.json"
     --output "$after"
 
 "$python_bin" - "$before" "$after" <<'PY'
+
+
+
 import json
 import sys
 
