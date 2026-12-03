@@ -66,7 +66,8 @@ V0 baseline (d12, web only, V0 SFT, 35% of B)                         8.00   1.1
 
 ## Jobs
 
-All round 5 jobs are done or failed; none running. D-f9 (5178131) and d20-333 (5178399) died on checkpoint writes on /scratch
+Round 6 queued (`r5-capacity.md`): 5186228 x700m2 seed 1, 5186229 Magicoder ×3, 5186230 d20 resume from step 2000, 5186231 d20 step 4000 + x700m2 + RL.
+ D-f9 (5178131) and d20-333 (5178399) died on checkpoint writes on /scratch
 (~20:45, same as the 15:40 event). Details: `r5-capacity.md`.
 
 ## Rules to remember

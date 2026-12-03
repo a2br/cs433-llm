@@ -128,3 +128,12 @@ No trend after step 600: H4 is not supported at this noise level. Checkpoint pic
 
 D-f9 (5178131) at RL step 1900 (checkpoints up to 1800 kept); d20-333 (5178399) at step 2500 (checkpoints 500–2000 kept).
 `/scratch/debierre/nanochat` is 387G.
+
+## Round 6 (submitted 2026-12-03, commit c962eb9)
+
+| Job | Name | Setup | Reads |
+|---|---|---|---|
+| 5186228 | x700m2-r2 | x700m2 again, `NANOCHAT_SEED=1` (tag `d14-333-s4000-r2-x700m2`) | is 39.00 real |
+| 5186229 | x700m3 | 700K TinyGSM, Magicoder ×3 | more code SFT for mbpp |
+| 5186230 | d20-333-res | d20 pretraining resumed from step 2000 to 4470, saves every 1000, `ncsh` readout | d20 vs d14 base |
+| 5186231 | d20-x700m2 | after 5186230: x700m2 SFT + RL 3e7/3e7 on d20 step 4000 (~83% of B pretraining, ~95% total) | H1 + H2 together |
