@@ -1,11 +1,12 @@
 # Status (branch `best-model`, not merged)
 
-Updated 2026-12-02. Scores ×100 on `data/val`; subsets: mbpp_easy / python_math / arithmetic / gsm8k_easy (%).
+Updated 2026-12-03. Scores ×100 on `data/val`; subsets: mbpp_easy / python_math / arithmetic / gsm8k_easy (%).
 
 ## Current best
 
-`d14-333` base (⅓ web/math/code, 4666 steps, 92.9% of B) + `ncsh` SFT + RL 3e7/3e7: **28.47 ± 0.52** (2 seeds: 28.10, 28.84),
-8.8 / 54.5 / 29.5 / 21.1, 98.5% of B. Checkpoints `chatrl_checkpoints/d14-333-ncsh`, `d14-333-r2-ncsh` (Kuma scratch).
+`d14-333` base step 4000 + `x700m2` SFT (all 700K TinyGSM, Magicoder ×2) + RL 3e7/3e7: **39.00** (1 seed),
+12.1 / 70.5 / 43.5 / 29.9, 91.7% of B. `x700` (Magicoder ×1): 35.51 / 34.45 (2 seeds).
+Previous best: full base + `ncsh` + RL, 28.47 ± 0.52.
 
 ## Research tree
 
@@ -21,7 +22,7 @@ V0 baseline (d12, web only, V0 SFT, 35% of B)                         8.00   1.1
       │  │  └─ math-only RL 15.50 ✗ · cgst 16.53 ✗ · cgsh 17.12 (d8 saturates)
       │  ├─ C: no SmolTalk, SFT only: c1 14.71 · c2 14.77 · c3 15.57 · c4 13.92 (stopping unchanged)
       │  └─ R5 shape test at d8 FLOPs: d12×448 ✓ 16.98 ± 1.43 (+2.27 paired) · d16×384 15.39
-      │     └─ d20×768 at d14 FLOPs                                       ⏳
+      │     └─ d20×768 at d14 FLOPs: failed at step 2500 (/scratch), checkpoints to 2000
       └─ d14, 92.9% of B
          ├─ V0 SFT readout                                             13.93
          ├─ cgnm SFT 21.79 → RL 3e7                                    25.15
@@ -30,7 +31,8 @@ V0 baseline (d12, web only, V0 SFT, 35% of B)                         8.00   1.1
          │  └─ B: RL 4e7 math / 2e7 code ✗                             25.41   2.2 / 48.5 / 28.5 / 22.4
          └─ base step 4000 (79.7% of B)
             ├─ D: ncsh SFT 24.32 → RL 5e7/5e7 (step 2100, 87% of B)   28.19   9.9 / 52.0 / 32.5 / 18.4
-            └─ R5 large SFT: ncsh RL 3e7 · TinyGSM 350K · 700K · 700K + Magicoder ×2   ⏳
+            ├─ D curve (steps 300–2100): flat after 600 (24.5–28.2)
+            └─ R5 large SFT → RL 3e7: 100K 24.27 · 350K 29.00 · 700K 35.51 / 34.45 · 700K + Magicoder ×2 ★ 39.00   12.1 / 70.5 / 43.5 / 29.9
 ```
 
 ## What we know
@@ -57,22 +59,15 @@ V0 baseline (d12, web only, V0 SFT, 35% of B)                         8.00   1.1
 
 | # | Hypothesis | Test | Status |
 |---|---|---|---|
-| H1 | The logic failures (wrong operation, wrong algorithm) come from too little problem-solving data: 93% of compute is generic pretraining, ~2.5% SFT | Large SFT (all 700K TinyGSM, Magicoder ×2) on the step-4000 base, same RL | submitted |
-| H2 | A deeper, thinner model reasons better (MobileLLM) | d8 FLOPs: d12×448 +2.27 (3/3 seeds), d16×384 noise. d20×768 at d14 FLOPs | supported at d8; d14 test queued |
+| H1 | The logic failures (wrong operation, wrong algorithm) come from too little problem-solving data: 93% of compute is generic pretraining, ~2.5% SFT | Large SFT (all 700K TinyGSM, Magicoder ×2) on the step-4000 base, same RL | **supported**: 24.3 → 29.0 → 35.0 → 39.0 |
+| H2 | A deeper, thinner model reasons better (MobileLLM) | d8 FLOPs: d12×448 +2.27 (3/3 seeds), d16×384 noise. d20×768 at d14 FLOPs | supported at d8; d20 failed at step 2500 |
 | H3 | Stopping on arithmetic is fixed by more RL, not by SFT data | D 5e7 (step 2100): stopping 42 → 17%, but 26% of arithmetic answers skip the calculator and are gibberish (drift: no arithmetic prompts in RL). D-r3 (3e7), D-curve, D-f9 (9e7) | partly supported |
-| H4 | The best RL step is before the end (drift on arithmetic) | D-curve, D-f9 checkpoints; validation may be used for checkpoint selection | queued |
+| H4 | The best RL step is before the end (drift on arithmetic) | D-curve: flat after step 600 within ±3 noise | not supported |
 
 ## Jobs
 
-| Job | Name | Status |
-|---|---|---|
-| 5176065 | R5 x700 | running |
-| 5176102–5176114 | R5 H2: sh16 ×3, sh12 ×3 | done: d12×448 +2.27 over d8 (3/3 seeds), d16×384 noise |
-| 5178399 | R5 H2 at scale: d20×768 pretraining at d14 FLOPs | queued, ~8 h |
-| 5178127–5178131 | R5 H1/H3: D-r3, x350, x700m2 (resubmitted after the /scratch failure), x700-r2 (seed), D-f9 (RL 9e7) | queued |
-| 5178132 | D-curve: D's RL checkpoints 300–1800 | queued |
-
-Round 5 jobs: see `r5-capacity.md`.
+All round 5 jobs are done or failed; none running. D-f9 (5178131) and d20-333 (5178399) died on checkpoint writes on /scratch
+(~20:45, same as the 15:40 event). Details: `r5-capacity.md`.
 
 ## Rules to remember
 

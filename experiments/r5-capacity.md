@@ -97,3 +97,34 @@ Arithmetic stages (d12 / d16): correct 20 / 15, tool 17 / 16, invented 14 / 14, 
 - Neither shape changes gsm8k planning (64–68%) or mbpp (≤ 2% at d8).
 - Next: d20 × 768 at the d14 budget (5178399), the same ratio as d12/d8.
 
+
+### H1 results: large SFT on the step-4000 base (RL 3e7 + 3e7 unless noted)
+
+| Arm | SFT | + RL | mbpp | py | arith | gsm8k | % of B |
+|---|---|---|---|---|---|---|---|
+| `ncsh` (100K), D-r3 | 24.32 | 24.27 | 3.3 | 56.0 | 23.5 | 14.3 | ~86 |
+| `x350` | 25.29 | 29.00 | 7.7 | 65.0 | 19.5 | 23.8 | 87.5 |
+| `x700` (seeds 42 / 1) | 27.28 / 26.30 | 35.51 / 34.45 | 5.5 / 2.2 | 65.0 / 64.0 | 45.0 / 41.0 | 26.5 / 30.6 | 90.7 |
+| **`x700m2`** | 30.47 | **39.00** | 12.1 | 70.5 | 43.5 | 29.9 | 91.7 |
+
+Arithmetic stages (x700 / x700m2): correct 45 / 44, stopping 24 / 21 (100K: 44). gsm8k plan 52 / 42 (100K: 56).
+mbpp failures (x700m2): pass 11, wrong answer 44, crash 32 (TypeError 14). x700 seed 1: 74 SyntaxErrors on mbpp (format collapse, one seed).
+
+- **H1 supported**: 100K → 350K → 700K TinyGSM, +5 then +6 after RL; Magicoder ×2 adds +3.5 (one seed).
+  The gain shows up after RL: RL roughly doubles arithmetic (15 → 45) once the SFT is large. Stopping drops to ~22%.
+- gsm8k plan errors move for the first time (56 → 42–52%).
+- D-r3 (100K, 3e7) at 24.27 vs the best's 28.47 and D step 600 at 28.21: RL from the same SFT is ±3 per run.
+
+### D curve (RL 9e7 + 9e7 schedule, `ncsh` SFT)
+
+| Step | 300 | 600 | 900 | 1200 | 1500 | 1800 | 2100 |
+|---|---|---|---|---|---|---|---|
+| Score | 19.30 | 28.21 | 27.06 | 24.54 | 27.29 | 27.39 | 28.19 |
+| arith | 22.5 | 40.0 | 26.0 | 24.5 | 31.5 | 30.5 | 32.5 |
+
+No trend after step 600: H4 is not supported at this noise level. Checkpoint picking on val would be selecting noise.
+
+### Failed again (2026-12-02 ~20:45, checkpoint writes refused on /scratch)
+
+D-f9 (5178131) at RL step 1900 (checkpoints up to 1800 kept); d20-333 (5178399) at step 2500 (checkpoints 500–2000 kept).
+`/scratch/debierre/nanochat` is 387G.
