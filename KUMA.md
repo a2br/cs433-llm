@@ -92,6 +92,8 @@ tools/kuma-share --list                                          # what is share
 
 It copies the last step only (model + meta; optimizer with `--optim`) into `/work/cs-433/ghost-summoners/`
 (`ckpt/{base,chatsft,chatrl}/<tag>/`, `results/<jobid>/`), adds a line to `INDEX.tsv` and restores the team's ACL mask.
+What each tag is (shape, steps, mixtures, RL tokens, parent): `experiments/RUNS.md`, also at
+`/work/cs-433/ghost-summoners/RUNS.md`; refresh both with `tools/kuma-runs --write` after new runs or shares.
 To use a shared checkpoint, copy it into your own base dir: `rsync -a /work/cs-433/ghost-summoners/ckpt/chatsft/<tag> /scratch/$USER/nanochat/chatsft_checkpoints/`.
 
 The team folder: `/work/cs-433` belongs to `hpc-courses-cs-433`, i.e. the whole course, so never open a folder there with

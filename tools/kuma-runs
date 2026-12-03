@@ -1,0 +1,104 @@
+#!/bin/bash
+# Build the per-tag tables of experiments/RUNS.md from the checkpoint metadata on Kuma, from your laptop.
+#
+#   tools/kuma-runs            # print the tables
+#   tools/kuma-runs --write    # replace the generated part of experiments/RUNS.md, copy it to the team folder
+#
+# Reads the last meta_*.json of every tag in /scratch/$USER/nanochat/{base,chatsft,chatrl}_checkpoints and in the
+# team folder (tags only there are marked "team only"). Shape, steps, mixture and RL tokens come from the
+# metadata, not from the docs, so they are what actually ran.
+set -euo pipefail
+
+HOST="${KUMA_HOST:-kuma}"
+TEAM_DIR="${TEAM_DIR:-/work/cs-433/ghost-summoners}"
+cd "$(git rev-parse --show-toplevel)"
+
+tables="$(ssh "$HOST" "python3 - $(printf '%q' "$TEAM_DIR")" <<'PY'
+import glob, json, os, sys
+team = sys.argv[1]
+mine = f"/scratch/{os.environ['USER']}/nanochat"
+B = 3e18
+STAGES = [("base", "base_checkpoints", "base"), ("sft", "chatsft_checkpoints", "chatsft"), ("rl", "chatrl_checkpoints", "chatrl")]
+
+def last_meta(d):
+    metas = glob.glob(f"{d}/meta_*.json")
+    if not metas:
+        return None, None
+    f = max(metas, key=lambda p: int(p.rsplit("_", 1)[1].split(".")[0]))
+    return json.load(open(f)), int(f.rsplit("_", 1)[1].split(".")[0])
+
+def runs(stage, mine_dir, team_dir):
+    tags = {}
+    for root, where in ((f"{mine}/{mine_dir}", "scratch"), (f"{team}/ckpt/{team_dir}", "team")):
+        for d in sorted(glob.glob(f"{root}/*/")):
+            tags.setdefault(os.path.basename(d.rstrip("/")), {})[where] = d
+    for tag in sorted(tags):
+        where = tags[tag]
+        meta, step = last_meta(where.get("scratch") or where["team"])
+        if meta is None:
+            continue
+        shared = "yes" if "team" in where else ""
+        if "scratch" not in where:
+            shared = "team only"
+        yield tag, meta, step, shared
+
+def pct(meta):
+    f = meta.get("compute_ledger", {}).get("train_flops") or sum(s.get("flops", 0) for s in meta.get("compute_ledger", {}).get("stages", []))
+    return f"{100 * f / B:.1f}" if f else "–"
+
+def job(stage):
+    r = (stage or {}).get("run", "")
+    return r[4:] if r.startswith("run-") else "–"
+
+def stage_of(meta, name):
+    st = [s for s in meta.get("compute_ledger", {}).get("stages", []) if s.get("stage") == name]
+    return st[-1] if st else {}
+
+def esc(s):
+    return str(s).replace("|", "\\|")
+
+print("### Base (pretraining)\n")
+print("| Tag | Layers × width (heads × dim) | Steps × batch | Tokens | Mixture | val bpb | % of B | Shared |")
+print("|---|---|---|---|---|---|---|---|")
+for tag, m, step, shared in runs(*STAGES[0]):
+    mc, uc = m["model_config"], m.get("user_config", {})
+    dim = mc["n_embd"] // mc["n_head"]
+    mix = uc.get("mixture") or m.get("mixture")
+    mix = f"`{os.path.basename(mix)}`" if isinstance(mix, str) else esc(mix)
+    tokens = stage_of(m, "base_train").get("tokens") or step * m.get("total_batch_size", 0)
+    bpb = m.get("val_bpb")
+    print(f"| `{tag}` | {mc['n_layer']} × {mc['n_embd']} ({mc['n_head']} × {dim}) | {step} × {m.get('batch_size', '?')} "
+          f"| {tokens / 1e9:.2f}B | {mix} | {bpb:.3f} | {pct(m)} | {shared} |" if bpb else
+          f"| `{tag}` | {mc['n_layer']} × {mc['n_embd']} ({mc['n_head']} × {dim}) | {step} × {m.get('batch_size', '?')} "
+          f"| {tokens / 1e9:.2f}B | {mix} | – | {pct(m)} | {shared} |")
+
+print("\n### SFT\n")
+print("| Tag | Base (step) | Steps | Mixture (source:epochs) | LR frac | Job | % of B | Shared |")
+print("|---|---|---|---|---|---|---|---|")
+for tag, m, step, shared in runs(*STAGES[1]):
+    uc = m.get("user_config", {})
+    base = stage_of(m, "base_train")
+    print(f"| `{tag}` | `{uc.get('model_tag', base.get('model_tag', '?'))}` ({base.get('step', '?')}) | {step} "
+          f"| `{uc.get('mixture', '?')}` | {uc.get('init_lr_frac', '?')} | {job(stage_of(m, 'sft'))} | {pct(m)} | {shared} |")
+
+print("\n### RL\n")
+print("| Tag | From SFT | Steps | Math / code tokens | Job | % of B | Shared |")
+print("|---|---|---|---|---|---|---|")
+for tag, m, step, shared in runs(*STAGES[2]):
+    rl, sft = stage_of(m, "rl"), stage_of(m, "sft")
+    toks = f"{rl.get('math_tokens', 0):.1e} / {rl.get('code_tokens', 0):.1e}".replace("e+0", "e")
+    print(f"| `{tag}` | `{sft.get('model_tag', '?')}` | {step} | {toks} | {job(rl)} | {pct(m)} | {shared} |")
+PY
+)"
+
+if [ "${1:-}" = "--write" ]; then
+    f=experiments/RUNS.md
+    grep -q '<!-- generated -->' "$f" || { echo "no '<!-- generated -->' marker in $f" >&2; exit 1; }
+    { sed '/<!-- generated -->/q' "$f"; echo; echo "Generated $(date +%F) by \`tools/kuma-runs --write\`."; echo; echo "$tables"; } > "$f.tmp"
+    mv "$f.tmp" "$f"
+    echo "wrote $f"
+    ssh "$HOST" "cat > $(printf '%q' "$TEAM_DIR/RUNS.md") && setfacl -m m::rwx $(printf '%q' "$TEAM_DIR/RUNS.md")" < "$f"
+    echo "copied to $HOST:$TEAM_DIR/RUNS.md"
+else
+    echo "$tables"
+fi

@@ -1,0 +1,218 @@
+# Run registry: tag → config
+
+Every checkpoint is named by a tag: `base_checkpoints/<tag>`, `chatsft_checkpoints/<tag>`, `chatrl_checkpoints/<tag>`
+(in `/scratch/<user>/nanochat`, team copies in `/work/cs-433/ghost-summoners/ckpt/{base,chatsft,chatrl}/<tag>`).
+This page explains how tags are built and lists every tag with what it ran. Scores and conclusions live in the
+experiment docs and `STATUS.md`.
+
+## Reading a tag
+
+`<base>[-s<seed>]` · `[-s<step>]` · `[-r2]` · `-<sft variant>` · `[<rl suffix>]`, e.g. `d14-333-s4000-ncsh`,
+`p1d-333-s1-codegsm-r3`.
+
+**Base** (pretraining):
+
+| Base | What | Doc |
+|---|---|---|
+| `v0` | course baseline: d12, web only (`runs/baseline.sh`) | `STATUS.md` |
+| `p1a-web` … `p1f-055` | P1 mix grid, d8 at 20 tok/param. Digits = web / math / code in tenths (`333` = ⅓ each, `532`, `244`, `055`); `wmc` = .35/.35/.30 | `pt-p1-mix.md` |
+| `p2-fn` | P1-d mix with the `codeparrot_fn` filter | `best-model.md` |
+| `sh12`, `sh16` | H2 shape test at the d8 FLOPs: d12 × 448, d16 × 384 | `r5-capacity.md` |
+| `d14-333` | final size: d14, ⅓ mix with all of codeparrot, 92.9% of B | `best-model.md` |
+| `d20-333` | H2 at the d14 FLOPs: d20 × 768 (still training when the table was generated) | `r5-capacity.md` |
+
+**Modifiers:**
+
+| Part | Meaning |
+|---|---|
+| `-s1`, `-s2` right after the base | pretraining seed (`NANOCHAT_SEED`); none = 42. Same data order |
+| `-s4000` | SFT started from base step 4000 instead of the last step |
+| `-r2-` before the SFT variant | post-training repeat with `NANOCHAT_SEED=1` (SFT and RL) |
+| SFT tag equal to the base tag | readout SFT with the V0 recipe, run inside the pretraining job |
+
+Careful: `-r2-` before the variant is a seed, while `-r1` / `-r3` after the variant are RL token budgets.
+
+**SFT variants** (full mixtures in the table below; each defined in the doc that introduced it):
+
+| Variant | Idea | Doc |
+|---|---|---|
+| `ref`, `code`, `codegsm`, `tg100`, `x2`, `mm`, `lr04`, `lr16`, `gsm12`, `nochat` | post-training scout on d8 | `post-sft-scout.md` |
+| `cgnm` | `codegsm` with SmolTalk minus math conversations (`smoltalk_nm`) | `best-model.md` |
+| `cgst`, `cgsh` | stricter SmolTalk filter; short GSM8K solutions | `best-model.md` round 2 |
+| `nc`, `ncsh` | no SmolTalk; plus short GSM8K. `ncsh` is the current best recipe | `best-model.md` round 3 |
+| `c1` – `c4` | GSM8K weightings without SmolTalk, d8 | `best-model.md` round 4 |
+| `x350`, `x700`, `x700m2` | large SFT: TinyGSM 350K / 700K, Magicoder ×2 | `r5-capacity.md` |
+
+**RL suffixes** (exact tokens in the RL table):
+
+| Suffix | RL |
+|---|---|
+| none | the round's default: 1e7 + 1e7 at d8 (`code`, `cgnm`, `cgst`, `cgsh`), 3e7 + 3e7 at d14; except `d14-333-s4000-ncsh` (run D: 9e7 + 9e7 planned, failed after step 2100 ≈ 5e7 + 5e7) |
+| `-r1`, `-r3` | 1e7 + 1e7, 3e7 + 3e7 (math + code tokens) |
+| `-m2` | 2e7 math only |
+| `-m4c2` | 4e7 math + 2e7 code |
+| `-f9` | 9e7 + 9e7, rerun of D with checkpoints every 100 steps (the table shows the last checkpoint saved) |
+
+**Data sources** named in mixtures are built by `runs/prep_data.sh` from `configs/data/`: `pt_mix.json` (fineweb,
+finemath, codeparrot; gsm8k, mbpp, tinygsm, smoltalk), `post_sft.json` (+ tinygsm_l, metamathqa, magicoder), `best.json`
+(+ codeparrot_all, codeparrot_fn, tinygsm_xl, smoltalk_nm, smoltalk_st, gsm8k_short, gsm8k_1c; filters in `my_filters.py`).
+The tokenizer is the same for every tag (vocab 32768, `$NANOCHAT_BASE_DIR/tokenizer`, team copy in `tokenizer/`).
+
+## All tags
+
+Generated from each tag's last `meta_*.json`, so shape, steps, mixture and RL tokens are what actually ran. % of B is
+the cumulative training FLOPs of the lineage (B = 3e18). Shared = a copy is in the team folder. Refresh with
+`tools/kuma-runs --write`, which also puts a copy at `/work/cs-433/ghost-summoners/RUNS.md`.
+
+<!-- generated -->
+
+Generated 2026-12-03 by `tools/kuma-runs --write`.
+
+### Base (pretraining)
+
+| Tag | Layers × width (heads × dim) | Steps × batch | Tokens | Mixture | val bpb | % of B | Shared |
+|---|---|---|---|---|---|---|---|
+| `d14-333` | 14 × 896 (7 × 128) | 4666 × 512 | 2.45B | `d14_web_math_code_33_33_33.json` | 0.878 | 92.9 | yes |
+| `d20-333` | 20 × 768 (12 × 64) | 2000 × 512 | 1.05B | `d14_web_math_code_33_33_33.json` | 0.965 | 41.6 |  |
+| `p1a-web` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `baseline.json` | 1.094 | 8.4 |  |
+| `p1b-wmc` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `p1_web_math_code_35_35_30.json` | 1.019 | 8.4 |  |
+| `p1c-532` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `p1_web_math_code_50_30_20.json` | 1.053 | 8.4 |  |
+| `p1d-333` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `p1_web_math_code_33_33_33.json` | 1.015 | 8.4 | yes |
+| `p1d-333-s1` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `p1_web_math_code_33_33_33.json` | 1.014 | 8.4 |  |
+| `p1d-333-s2` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `p1_web_math_code_33_33_33.json` | 1.014 | 8.4 |  |
+| `p1e-244` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `p1_web_math_code_20_40_40.json` | 0.955 | 8.4 |  |
+| `p1f-055` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `p1_math_code_50_50.json` | 0.740 | 8.4 |  |
+| `p1f-055-s1` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `p1_math_code_50_50.json` | 0.740 | 8.4 |  |
+| `p1f-055-s2` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `p1_math_code_50_50.json` | 0.739 | 8.4 |  |
+| `p2-fn` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `p2_web_math_codefn_33_33_33.json` | 0.981 | 8.4 |  |
+| `p2-fn-s1` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `p2_web_math_codefn_33_33_33.json` | 0.980 | 8.4 |  |
+| `sh12` | 12 × 448 (7 × 64) | 2946 × 256 | 0.77B | `p1_web_math_code_33_33_33.json` | 1.008 | 8.4 |  |
+| `sh12-s1` | 12 × 448 (7 × 64) | 2946 × 256 | 0.77B | `p1_web_math_code_33_33_33.json` | 1.007 | 8.4 |  |
+| `sh12-s2` | 12 × 448 (7 × 64) | 2946 × 256 | 0.77B | `p1_web_math_code_33_33_33.json` | 1.008 | 8.4 |  |
+| `sh16` | 16 × 384 (6 × 64) | 3010 × 256 | 0.79B | `p1_web_math_code_33_33_33.json` | 1.007 | 8.4 |  |
+| `sh16-s1` | 16 × 384 (6 × 64) | 3010 × 256 | 0.79B | `p1_web_math_code_33_33_33.json` | 1.008 | 8.4 |  |
+| `sh16-s2` | 16 × 384 (6 × 64) | 3010 × 256 | 0.79B | `p1_web_math_code_33_33_33.json` | 1.008 | 8.4 |  |
+| `v0` | 12 × 768 (6 × 128) | 2520 × 512 | 1.32B | `baseline.json` | 1.015 | 34.1 | yes |
+
+### SFT
+
+| Tag | Base (step) | Steps | Mixture (source:epochs) | LR frac | Job | % of B | Shared |
+|---|---|---|---|---|---|---|---|
+| `d14-333` | `d14-333` (4666) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 94.6 |  |
+| `d14-333-cgnm` | `d14-333` (4666) | 191 | `gsm8k:12,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk_nm:1` | 0.8 | 5136165 | 96.7 | yes |
+| `d14-333-nc` | `d14-333` (4666) | 130 | `gsm8k:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5164969 | 95.5 |  |
+| `d14-333-ncsh` | `d14-333` (4666) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5164971 | 95.4 |  |
+| `d14-333-r2-ncsh` | `d14-333` (4666) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171537 | 95.4 |  |
+| `d14-333-s4000-ncsh` | `d14-333` (4000) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171542 | 82.1 |  |
+| `d14-333-s4000-r2-x700` | `d14-333` (4000) | 399 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:1` | 0.8 | 5178130 | 87.6 |  |
+| `d14-333-s4000-x350` | `d14-333` (4000) | 236 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:0.5,magicoder:1` | 0.8 | 5178128 | 84.4 |  |
+| `d14-333-s4000-x700` | `d14-333` (4000) | 399 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:1` | 0.8 | 5176065 | 87.6 |  |
+| `d14-333-s4000-x700m2` | `d14-333` (4000) | 450 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:2` | 0.8 | 5178129 | 88.6 |  |
+| `p1a-web` | `p1a-web` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 8.9 |  |
+| `p1b-wmc` | `p1b-wmc` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 8.9 |  |
+| `p1c-532` | `p1c-532` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 8.9 |  |
+| `p1d-333` | `p1d-333` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 8.9 |  |
+| `p1d-333-c1` | `p1d-333` (3200) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171543 | 9.1 |  |
+| `p1d-333-c2` | `p1d-333` (3200) | 117 | `gsm8k:4,gsm8k_short:8,gsm8k_1c:16,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171545 | 9.1 |  |
+| `p1d-333-c3` | `p1d-333` (3200) | 108 | `gsm8k_short:8,gsm8k_1c:24,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171546 | 9.0 |  |
+| `p1d-333-c4` | `p1d-333` (3200) | 118 | `gsm8k:6,gsm8k_1c:24,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171549 | 9.1 |  |
+| `p1d-333-cgnm` | `p1d-333` (3200) | 191 | `gsm8k:12,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk_nm:1` | 0.8 | 5133437 | 9.5 |  |
+| `p1d-333-cgsh` | `p1d-333` (3200) | 176 | `gsm8k_short:24,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk_nm:1` | 0.8 | 5162838 | 9.4 |  |
+| `p1d-333-cgst` | `p1d-333` (3200) | 190 | `gsm8k:12,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk_st:1` | 0.8 | 5162837 | 9.4 |  |
+| `p1d-333-code` | `p1d-333` (3200) | 174 | `gsm8k:4,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk:1` | 0.8 | 5121757 | 9.4 |  |
+| `p1d-333-codegsm` | `p1d-333` (3200) | 193 | `gsm8k:12,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk:1` | 0.8 | 5123964 | 9.5 |  |
+| `p1d-333-gsm12` | `p1d-333` (3200) | 105 | `gsm8k:12,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | 5121755 | 9.0 |  |
+| `p1d-333-lr04` | `p1d-333` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.4 | 5121760 | 8.9 |  |
+| `p1d-333-lr16` | `p1d-333` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 1.6 | 5121761 | 8.9 |  |
+| `p1d-333-mm` | `p1d-333` (3200) | 107 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1,metamathqa:0.5` | 0.8 | 5121756 | 9.0 |  |
+| `p1d-333-nochat` | `p1d-333` (3200) | 21 | `gsm8k:4,mbpp:8,tinygsm:1` | 0.8 | 5121758 | 8.6 |  |
+| `p1d-333-ref` | `p1d-333` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | 5121754 | 8.9 |  |
+| `p1d-333-s1` | `p1d-333-s1` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 8.9 |  |
+| `p1d-333-s1-c1` | `p1d-333-s1` (3200) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171543 | 9.1 |  |
+| `p1d-333-s1-c2` | `p1d-333-s1` (3200) | 117 | `gsm8k:4,gsm8k_short:8,gsm8k_1c:16,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171545 | 9.1 |  |
+| `p1d-333-s1-c3` | `p1d-333-s1` (3200) | 108 | `gsm8k_short:8,gsm8k_1c:24,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171546 | 9.0 |  |
+| `p1d-333-s1-c4` | `p1d-333-s1` (3200) | 118 | `gsm8k:6,gsm8k_1c:24,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171549 | 9.1 |  |
+| `p1d-333-s1-cgnm` | `p1d-333-s1` (3200) | 191 | `gsm8k:12,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk_nm:1` | 0.8 | 5133437 | 9.5 |  |
+| `p1d-333-s1-cgsh` | `p1d-333-s1` (3200) | 176 | `gsm8k_short:24,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk_nm:1` | 0.8 | 5162838 | 9.4 |  |
+| `p1d-333-s1-cgst` | `p1d-333-s1` (3200) | 190 | `gsm8k:12,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk_st:1` | 0.8 | 5162837 | 9.4 |  |
+| `p1d-333-s1-code` | `p1d-333-s1` (3200) | 174 | `gsm8k:4,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk:1` | 0.8 | 5121757 | 9.4 |  |
+| `p1d-333-s1-codegsm` | `p1d-333-s1` (3200) | 193 | `gsm8k:12,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk:1` | 0.8 | 5123964 | 9.5 |  |
+| `p1d-333-s1-gsm12` | `p1d-333-s1` (3200) | 105 | `gsm8k:12,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | 5121755 | 9.0 |  |
+| `p1d-333-s1-lr04` | `p1d-333-s1` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.4 | 5121760 | 8.9 |  |
+| `p1d-333-s1-lr16` | `p1d-333-s1` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 1.6 | 5121761 | 8.9 |  |
+| `p1d-333-s1-mm` | `p1d-333-s1` (3200) | 107 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1,metamathqa:0.5` | 0.8 | 5121756 | 9.0 |  |
+| `p1d-333-s1-nochat` | `p1d-333-s1` (3200) | 21 | `gsm8k:4,mbpp:8,tinygsm:1` | 0.8 | 5121758 | 8.6 |  |
+| `p1d-333-s1-ref` | `p1d-333-s1` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | 5121754 | 8.9 |  |
+| `p1d-333-s1-tg100` | `p1d-333-s1` (3200) | 122 | `gsm8k:4,mbpp:8,tinygsm_l:1,smoltalk:1` | 0.8 | 5123965 | 9.1 |  |
+| `p1d-333-s1-x2` | `p1d-333-s1` (3200) | 169 | `gsm8k:8,mbpp:16,tinygsm:2,smoltalk:2` | 0.8 | 5121759 | 9.3 |  |
+| `p1d-333-s2` | `p1d-333-s2` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 8.9 |  |
+| `p1d-333-s2-c1` | `p1d-333-s2` (3200) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171543 | 9.1 |  |
+| `p1d-333-s2-c2` | `p1d-333-s2` (3200) | 117 | `gsm8k:4,gsm8k_short:8,gsm8k_1c:16,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171545 | 9.1 |  |
+| `p1d-333-s2-c3` | `p1d-333-s2` (3200) | 108 | `gsm8k_short:8,gsm8k_1c:24,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171546 | 9.0 |  |
+| `p1d-333-s2-c4` | `p1d-333-s2` (3200) | 118 | `gsm8k:6,gsm8k_1c:24,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171549 | 9.1 |  |
+| `p1d-333-s2-cgnm` | `p1d-333-s2` (3200) | 191 | `gsm8k:12,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk_nm:1` | 0.8 | 5133437 | 9.5 |  |
+| `p1d-333-s2-cgsh` | `p1d-333-s2` (3200) | 176 | `gsm8k_short:24,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk_nm:1` | 0.8 | 5162838 | 9.4 |  |
+| `p1d-333-s2-cgst` | `p1d-333-s2` (3200) | 190 | `gsm8k:12,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk_st:1` | 0.8 | 5162837 | 9.4 |  |
+| `p1d-333-s2-code` | `p1d-333-s2` (3200) | 174 | `gsm8k:4,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk:1` | 0.8 | 5121757 | 9.4 |  |
+| `p1d-333-s2-codegsm` | `p1d-333-s2` (3200) | 193 | `gsm8k:12,mbpp:16,tinygsm_l:1,magicoder:1,smoltalk:1` | 0.8 | 5123964 | 9.5 |  |
+| `p1d-333-s2-gsm12` | `p1d-333-s2` (3200) | 105 | `gsm8k:12,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | 5121755 | 9.0 |  |
+| `p1d-333-s2-lr04` | `p1d-333-s2` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.4 | 5121760 | 8.9 |  |
+| `p1d-333-s2-lr16` | `p1d-333-s2` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 1.6 | 5121761 | 8.9 |  |
+| `p1d-333-s2-mm` | `p1d-333-s2` (3200) | 107 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1,metamathqa:0.5` | 0.8 | 5121756 | 9.0 |  |
+| `p1d-333-s2-nochat` | `p1d-333-s2` (3200) | 21 | `gsm8k:4,mbpp:8,tinygsm:1` | 0.8 | 5121758 | 8.6 |  |
+| `p1d-333-s2-ref` | `p1d-333-s2` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | 5121754 | 8.9 |  |
+| `p1d-333-s2-tg100` | `p1d-333-s2` (3200) | 122 | `gsm8k:4,mbpp:8,tinygsm_l:1,smoltalk:1` | 0.8 | 5123965 | 9.1 |  |
+| `p1d-333-s2-x2` | `p1d-333-s2` (3200) | 169 | `gsm8k:8,mbpp:16,tinygsm:2,smoltalk:2` | 0.8 | 5121759 | 9.3 |  |
+| `p1d-333-tg100` | `p1d-333` (3200) | 122 | `gsm8k:4,mbpp:8,tinygsm_l:1,smoltalk:1` | 0.8 | 5123965 | 9.1 |  |
+| `p1d-333-x2` | `p1d-333` (3200) | 169 | `gsm8k:8,mbpp:16,tinygsm:2,smoltalk:2` | 0.8 | 5121759 | 9.3 |  |
+| `p1e-244` | `p1e-244` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 8.9 |  |
+| `p1f-055` | `p1f-055` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 8.9 |  |
+| `p1f-055-s1` | `p1f-055-s1` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 8.9 |  |
+| `p1f-055-s2` | `p1f-055-s2` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 8.9 |  |
+| `p2-fn` | `p2-fn` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 8.9 |  |
+| `p2-fn-s1` | `p2-fn-s1` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 8.9 |  |
+| `sh12` | `sh12` (2946) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | – | 9.1 |  |
+| `sh12-s1` | `sh12-s1` (2946) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | – | 9.1 |  |
+| `sh12-s2` | `sh12-s2` (2946) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | – | 9.1 |  |
+| `sh16` | `sh16` (3010) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | – | 9.1 |  |
+| `sh16-s1` | `sh16-s1` (3010) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | – | 9.1 |  |
+| `sh16-s2` | `sh16-s2` (3010) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | – | 9.1 |  |
+| `v0` | `v0` (2520) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 35.2 | yes |
+
+### RL
+
+| Tag | From SFT | Steps | Math / code tokens | Job | % of B | Shared |
+|---|---|---|---|---|---|---|
+| `d14-333-cgnm` | `d14-333-cgnm` | 1358 | 3.0e7 / 3.0e7 | 5136165 | 99.8 | yes |
+| `d14-333-nc` | `d14-333-nc` | 1318 | 3.0e7 / 3.0e7 | 5164969 | 98.7 |  |
+| `d14-333-ncsh` | `d14-333-ncsh` | 1344 | 3.0e7 / 3.0e7 | 5164971 | 98.5 |  |
+| `d14-333-ncsh-m4c2` | `d14-333-ncsh` | 1352 | 4.0e7 / 2.0e7 | 5171541 | 98.5 |  |
+| `d14-333-r2-ncsh` | `d14-333-r2-ncsh` | 1332 | 3.0e7 / 3.0e7 | 5171537 | 98.5 |  |
+| `d14-333-s4000-ncsh` | `d14-333-s4000-ncsh` | 2100 | 4.8e7 / 4.8e7 | 5171542 | 87.1 |  |
+| `d14-333-s4000-ncsh-f9` | `d14-333-s4000-ncsh` | 1800 | 4.1e7 / 4.1e7 | 5178131 | 86.4 |  |
+| `d14-333-s4000-ncsh-r3` | `d14-333-s4000-ncsh` | 1290 | 3.0e7 / 3.0e7 | 5178127 | 85.3 |  |
+| `d14-333-s4000-r2-x700` | `d14-333-s4000-r2-x700` | 1271 | 3.0e7 / 3.0e7 | 5178130 | 90.8 |  |
+| `d14-333-s4000-x350` | `d14-333-s4000-x350` | 1270 | 3.0e7 / 3.0e7 | 5178128 | 87.5 |  |
+| `d14-333-s4000-x700` | `d14-333-s4000-x700` | 1149 | 3.0e7 / 3.0e7 | 5176065 | 90.7 |  |
+| `d14-333-s4000-x700m2` | `d14-333-s4000-x700m2` | 1325 | 3.0e7 / 3.0e7 | 5178129 | 91.7 |  |
+| `p1d-333-cgnm` | `p1d-333-cgnm` | 476 | 1.0e7 / 1.0e7 | 5133437 | 9.7 |  |
+| `p1d-333-cgnm-m2` | `p1d-333-cgnm` | 532 | 2.0e7 / 0.0e0 | 5162836 | 9.8 |  |
+| `p1d-333-cgsh` | `p1d-333-cgsh` | 488 | 1.0e7 / 1.0e7 | 5162838 | 9.7 |  |
+| `p1d-333-cgst` | `p1d-333-cgst` | 480 | 1.0e7 / 1.0e7 | 5162837 | 9.7 |  |
+| `p1d-333-code` | `p1d-333-code` | 448 | 1.0e7 / 1.0e7 | 5123966 | 9.6 |  |
+| `p1d-333-codegsm-r1` | `p1d-333-codegsm` | 476 | 1.0e7 / 1.0e7 | 5133438 | 9.8 |  |
+| `p1d-333-codegsm-r3` | `p1d-333-codegsm` | 1195 | 3.0e7 / 3.0e7 | 5133439 | 10.3 |  |
+| `p1d-333-s1-cgnm` | `p1d-333-s1-cgnm` | 478 | 1.0e7 / 1.0e7 | 5133437 | 9.7 |  |
+| `p1d-333-s1-cgnm-m2` | `p1d-333-s1-cgnm` | 541 | 2.0e7 / 0.0e0 | 5162836 | 9.8 |  |
+| `p1d-333-s1-cgsh` | `p1d-333-s1-cgsh` | 507 | 1.0e7 / 1.0e7 | 5162838 | 9.7 |  |
+| `p1d-333-s1-cgst` | `p1d-333-s1-cgst` | 483 | 1.0e7 / 1.0e7 | 5162837 | 9.7 |  |
+| `p1d-333-s1-code` | `p1d-333-s1-code` | 451 | 1.0e7 / 1.0e7 | 5123966 | 9.6 |  |
+| `p1d-333-s1-codegsm-r1` | `p1d-333-s1-codegsm` | 482 | 1.0e7 / 1.0e7 | 5133438 | 9.8 |  |
+| `p1d-333-s1-codegsm-r3` | `p1d-333-s1-codegsm` | 1291 | 3.0e7 / 3.0e7 | 5133439 | 10.3 |  |
+| `p1d-333-s2-cgnm` | `p1d-333-s2-cgnm` | 492 | 1.0e7 / 1.0e7 | 5133437 | 9.7 |  |
+| `p1d-333-s2-cgnm-m2` | `p1d-333-s2-cgnm` | 543 | 2.0e7 / 0.0e0 | 5162836 | 9.7 |  |
+| `p1d-333-s2-cgsh` | `p1d-333-s2-cgsh` | 512 | 1.0e7 / 1.0e7 | 5162838 | 9.7 |  |
+| `p1d-333-s2-cgst` | `p1d-333-s2-cgst` | 496 | 1.0e7 / 1.0e7 | 5162837 | 9.7 |  |
+| `p1d-333-s2-code` | `p1d-333-s2-code` | 453 | 1.0e7 / 1.0e7 | 5123966 | 9.6 |  |
+| `p1d-333-s2-codegsm-r1` | `p1d-333-s2-codegsm` | 498 | 1.0e7 / 1.0e7 | 5133438 | 9.8 |  |
+| `p1d-333-s2-codegsm-r3` | `p1d-333-s2-codegsm` | 1134 | 3.0e7 / 3.0e7 | 5133439 | 10.3 |  |
