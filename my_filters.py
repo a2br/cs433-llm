@@ -79,3 +79,14 @@ def gsm8k_one_call(doc, record):
         if m["role"] == "assistant" and isinstance(m["content"], list):
             calls += sum(p.get("type") == "python" for p in m["content"])
     return calls == 1
+
+
+# --- TinyGSM, inverse questions ---------------------------------------------------------------------------
+# python_math asks "had some ... now has N ... originally?" in 23% of its problems; 1.4% of TinyGSM does.
+# Keep only those, to repeat them in the SFT mixture.
+_INVERSE = re.compile(r"had some|originally|initially|at first|in the beginning", re.I)
+
+
+def tinygsm_inverse(doc, record):
+    q = next(m["content"] for m in doc["messages"] if m["role"] == "user")
+    return bool(_INVERSE.search(q))
