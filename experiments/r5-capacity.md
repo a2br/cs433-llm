@@ -137,3 +137,20 @@ D-f9 (5178131) at RL step 1900 (checkpoints up to 1800 kept); d20-333 (5178399) 
 | 5186229 | x700m3 | 700K TinyGSM, Magicoder ×3 | more code SFT for mbpp |
 | 5186230 | d20-333-res | d20 pretraining resumed from step 2000 to 4470, saves every 1000, `ncsh` readout | d20 vs d14 base |
 | 5186231 | d20-x700m2 | after 5186230: x700m2 SFT + RL 3e7/3e7 on d20 step 4000 (~83% of B pretraining, ~95% total) | H1 + H2 together |
+
+### Round 6 results
+
+| Model | SFT | + RL | mbpp | py | arith | gsm8k | % of B |
+|---|---|---|---|---|---|---|---|
+| d14 s4000 `x700m2` (seeds 42 / 1) | 30.47 / 27.74 | 39.00 / 35.64 (**37.32 ± 2.38**) | 12.1 / 9.9 | 70.5 / 70.0 | 43.5 / 37.5 | 29.9 / 25.2 | 91.7 |
+| d14 s4000 `x700m3` | 27.28 | 37.24 | 8.8 | 74.5 | 40.5 | 25.2 | 92.7 |
+| **d20 s4000 `x700m2`** | 31.95 | **39.55** | 11.0 | 77.0 | 50.5 | 19.7 | 95.6 |
+
+d20 full base, `ncsh` readout: 25.80 (6.6 / 58.5 / 24.5 / 13.6) vs d14's 22.16 / 24.01, so the d20 base is ~+2.7 at equal FLOPs.
+
+Arithmetic stages (d14 seed 1 / ×3 / d20): correct 38 / 40 / 50, stopping 30 / 20 / 16. gsm8k plan 49 / 49 / 60.
+mbpp (d20): pass 10, wrong answer 33, crash 44 (SyntaxError 20).
+
+- `x700m2` on d14 is 37.3 ± 2.4 over 2 seeds; 39.00 was the lucky seed. Magicoder ×3 adds nothing.
+- d20 is ahead after SFT (+3.0 over the d14 mean) and after RL (+2.2), single seed: within RL noise. It gains on
+  python_math and arithmetic, loses on gsm8k (plan 60%).
