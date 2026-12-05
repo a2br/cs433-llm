@@ -68,7 +68,7 @@ V0 baseline (d12, web only, V0 SFT, 35% of B)                         8.00   1.1
 
 ## Jobs
 
-None running. Round 6 (5186228–31) done: `r5-capacity.md`. Round 7 plan: `r7-plan.md`.
+Round 6 (5186228–31) done: `r5-capacity.md`. Round 7 plan: `r7-plan.md`; running: 5211523–24, 5211528–30.
 
 ## Rules to remember
 

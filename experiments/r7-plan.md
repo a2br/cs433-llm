@@ -48,3 +48,16 @@ Problems solved by 0 / 1 / 2 / 3 of the three models:
 | 3 | d14 s4000, x700m2 + `tinygsm_inv` ×5 (TinyGSM filtered to inverse phrasings, ~49K rows) + RL | 2 | filter + ~3 h | ~92.5 |
 | 4 | d14 s3000, TinyGSM ×2 epochs + Magicoder ×2 + RL | H1 further: SFT instead of pretraining | ~4 h | ~80 |
 | 5 | d20 pretraining planned for 4000 steps (full warmdown), then x700m2 + RL | the s4000 base is mid-warmdown | ~4 h + 3 h | ~95 |
+
+## Jobs (submitted 2026-12-05, commit 3c478c2)
+
+| Job | Name | Candidate | Setup |
+|---|---|---|---|
+| 5211523 | prep-r7 | 3 | builds `tinygsm_inv` (`my_filters:tinygsm_inverse`) |
+| 5211524 | r7-curves | 1 | dump: d20 x700m2 RL steps 100–800; d14 x700m2 seeds 42 / 1, steps 200–1200 |
+| 5211528 | d20-x700m2-r2 | 2 | d20 s4000, x700m2, `NANOCHAT_SEED=1`, RL 3e7/3e7 |
+| 5211529 | x700m2-inv | 3 | d14 s4000, x700m2 + `tinygsm_inv:5`, RL 3e7/3e7 |
+| 5211530 | s3000-x2 | 4 | d14 s3000, `tinygsm_xl:2` + Magicoder ×2, RL 3e7/3e7 |
+
+5211525–27 failed at start (all variables passed as one string); resubmitted as 5211528–30, after prep-r7.
+Candidate 5 (d20 planned for 4000 steps) not submitted.
