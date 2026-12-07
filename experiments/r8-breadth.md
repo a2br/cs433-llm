@@ -40,6 +40,9 @@ The model solves the arithmetic questions in Python and fails them in the calcul
 gsm8k_easy) is format, not skill, and it is the largest gap we know of. Arithmetic is 200 bare questions ("What is 78 times 95?");
 no SFT source contains such prompts. Wrong answers loop ("582 plus 74 is 582 plus 74 is…"), add a second step, or drop the minus sign.
 
+Averages of RL checkpoints from step 400 on, against the last checkpoint (probe, greedy): x1400m2 41.16 → 40.54, x700m2 39.01 → 40.95 and
+35.64 → 38.04. Nearly all of it is arithmetic. +1.2 on average over 3 runs, within noise: not a candidate.
+
 ## Loader: long documents lose their tail
 
 `nanochat/dataloader.py` packs whole documents into rows of 1025 tokens. A longer document never fits and only gives its first
@@ -67,6 +70,17 @@ off by default) gives 33 / 33 / 34.
 - Setup: d8 proxy, same as `p1d-333` (`p1d-w8`, `--doc-windows 8`, then the `c1` SFT, 2 seeds). Reference: 14.71 ± 1.38 (3 seeds).
 - Continue to d14 only if the d8 mean is at least 1 above the reference and neither seed is below it.
 
+## E. RL that ends before its collapse
+
+The best run's math reward on GSM8K train (T = 1, 50-step bins): 0.77 at step 100, 0.17 at step 300, back to 0.75 at step 850. Every d14
+and d20 log shows the dip; both d20 runs end at 0.08–0.09. The learning rate decays to 0 over the token budget, so the budget is the
+only control we have.
+
+- Question: does RL with the LR at 0 before the dip keep the gain without the damage? And was d20 rejected because of it?
+- Setup: RL 6e6/6e6 (~265 steps) on the existing SFT checkpoints `d14-333-s3000-x1400m2` and `d20-333-s4000-x700m2`.
+- Read: the reward curve first (no dip), then the score against the long RL of the same checkpoint (41.54; d20 39.51 and 32.5).
+- The other arms use RL 1e7/1e7 (~440 steps), which may end inside the recovery. Check their reward curves before comparing scores.
+
 ## Jobs
 
 Submitted 2026-12-07. A: commit d9acf3f. B, C, D: 60166c3.
@@ -81,3 +95,4 @@ Submitted 2026-12-07. A: commit d9acf3f. B, C, D: 60166c3.
 | 5228558 | b-mm | B | `d14-333-s3000-x1400m2mm`, then `-st2`, RL 1e7/1e7 from `-st2` |
 | 5228559 | c-b128 | C | `d14-333-s3000-x1400m2b128`, RL 1e7/1e7 |
 | 5228560 / 5228561 | d-w8 / d-w8-s1 | D | `p1d-w8`, `p1d-w8-s1` (seeds 42, 1), SFT only |
+| 5228640 / 5228641 | e-short-d14 / e-short-d20 | E | RL 6e6/6e6, tags `…-x1400m2-r06`, `d20-333-s4000-x700m2-r06` (commit 5e88715) |
