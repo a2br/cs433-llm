@@ -79,7 +79,8 @@ Running: round 8, breadth (`r8-breadth.md`). None of the items below is launched
 | 5228558 | b-mm | MetaMath in stage 1, calculator GSM8K in a short stage 2 (after 5228557 prep-r8b) |
 | 5228559 | c-b128 | SFT batch 128, LR 0.5 |
 | 5228560, 5228561 | d-w8, d-w8-s1 | d8 pretraining with `--doc-windows 8`, seeds 42 and 1 |
-| 5228640, 5228641 | e-short-d14, e-short-d20 | RL 6e6/6e6, short enough to end before the reward collapse |
+| 5228640, 5228744, 5228745 | e-short-d14, e-short-d20, e-short-d20-r2 | RL 6e6/6e6, short enough to end before the reward collapse |
+| 5228743 | f-pyfirst | Python-only SFT first, then a short calculator stage with few GSM8K epochs |
 
 
 1. Replicate `x1400m2` (41.54, 1 seed) with 2 more post-training seeds, ~5 h each. Command (change the seed and `-r2` / `-r3`):

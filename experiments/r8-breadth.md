@@ -119,4 +119,7 @@ Submitted 2026-12-07. A: commit d9acf3f. B, C, D: 60166c3.
 | 5228558 | b-mm | B | `d14-333-s3000-x1400m2mm`, then `-st2`, RL 1e7/1e7 from `-st2` |
 | 5228559 | c-b128 | C | `d14-333-s3000-x1400m2b128`, RL 1e7/1e7 |
 | 5228560 / 5228561 | d-w8 / d-w8-s1 | D | `p1d-w8`, `p1d-w8-s1` (seeds 42, 1), SFT only |
-| 5228640 / 5228641 | e-short-d14 / e-short-d20 | E | RL 6e6/6e6, tags `…-x1400m2-r06`, `d20-333-s4000-x700m2-r06` (commit 5e88715) |
+| 5228640 | e-short-d14 | E | RL 6e6/6e6, tag `d14-333-s3000-x1400m2-r06` (commit 5e88715) |
+| 5228641 | e-short-d20 | E | **failed** after 1 s: collided with 5228640 creating the same `.venv` (fixed in `runs/kuma.sbatch`) |
+| 5228744 / 5228745 | e-short-d20 / e-short-d20-r2 | E | RL 6e6/6e6 on `d20-333-s4000-x700m2` and `d20-333-s4000-r2-x700m2`, tags `…-r06` (commit 97c2a39) |
+| 5228743 | f-pyfirst | F | `d14-333-s3000-pyfirst`, then `-st2`, RL 1e7/1e7 from `-st2` (commit 97c2a39) |
