@@ -27,6 +27,8 @@ Model lineage with scores: `TREE.md`.
 
 ## How the best model fails
 
+Written for the `ncsh` model (28.47). Newer error analysis (x700m2, d20): `r7-plan.md`.
+
 | Subset | Failure (share of the subset) | Tool |
 |---|---|---|
 | mbpp_easy | wrong algorithm: ~50% fail the test shown in the prompt, ~30% crash on it (TypeError); syntax ≤ 9% | `tools/code_diagnosis.py` |
@@ -43,11 +45,42 @@ Model lineage with scores: `TREE.md`.
 | H3 | Stopping on arithmetic is fixed by more RL, not by SFT data | D 5e7 (step 2100): stopping 42 → 17%, but 26% of arithmetic answers skip the calculator and are gibberish (drift: no arithmetic prompts in RL). D-r3 (3e7), D-curve, D-f9 (9e7) | partly supported |
 | H4 | The best RL step is before the end (drift on arithmetic) | D-curve: flat after step 600 within ±3 noise | not supported |
 
-## Jobs
+Later additions: inverse-question oversampling ✗ and d20 ✗ (round 7, `r7-plan.md`).
 
-None running. Round 7 done: `r7-plan.md`. Rounds 5–6: `r5-capacity.md`.
+## Next steps
+
+Nothing is running. None of these is launched or decided.
+
+1. Replicate `x1400m2` (41.54, 1 seed) with 2 more post-training seeds, ~5 h each. Command (change the seed and `-r2` / `-r3`):
+
+   ```bash
+   tools/kuma-submit --runner runs/sft_proxy.sh --time 06:00:00 --name x1400m2-r2 DATA_CONFIG=configs/data/best.json RL_MATH_TOKENS=3e7 RL_CODE_TOKENS=3e7 BASES=d14-333 BASE_STEP=3000 TAG_SUFFIX=-s3000-r2 NANOCHAT_SEED=1 VARIANT=x1400m2 SFT_MIX=gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:2,magicoder:2
+   ```
+2. Separate its two changes (step 3000 vs TinyGSM ×2 epochs), and use the ~22% of B it leaves.
+3. Open ideas, untested: a pretraining run planned for its real length (steps 3000 and 4000 are mid-warmdown); a tiny low-LR SFT
+   after RL to repair the calculator format (`chat_sft` cannot load RL checkpoints today; check the README rules first).
+4. Freeze the recipe ~Dec 8–9, rerun the full pipeline with another seed, `make_submission` (README §9; not started), report due Dec 17.
+
+Dropped: `//` filter for python_math (a band-aid), d20, inverse oversampling, picking RL checkpoints on d14 (within noise).
+
+## Working notes
+
+- Official scores are `results/*.json` (`scripts.evaluate`). `*.full.jsonl` dumps are for diagnosis: `tools/math_diagnosis.py`,
+  `tools/code_diagnosis.py` (run from the repo root with `.venv/bin/python`), `tools/dump_summary.py`.
+- "Seeds" of a d14 or d20 recipe repeat SFT + RL from one pretraining run, so ± leaves out pretraining variance.
+- Results on Kuma: `~/wt/<commit>/results/`. Round 5: `dbaa130120`, `c962eb925c`; round 6: `c962eb925c`; round 7: `3c478c2a46`.
+  Logs: `~/cs433-llm/logs/<name>-<jobid>.out`. Submissions: `kuma-results/submissions.tsv` (laptop only, git-ignored).
+- /scratch refused checkpoint writes twice on 2026-12-02 (~15:40, ~20:45) and killed 5 jobs; cause unknown, fine since.
+  `/scratch/debierre/nanochat` is 493G; nothing has been cleaned up. Files older than 30 days are deleted.
+- RL cannot resume; it saves every 100 steps. Pretraining resumes with `RESUME=<step>`.
+- New data source: submit `runs/prep_data.sh` first and the other jobs with `--after <prep job>` (parallel builds clash).
+- If Kuma cannot reach GitHub, run `sbatch` from an existing `~/wt/<commit>` with the variables in the environment
+  (`RUNNER=...`, `WANDB_MODE=offline`) and add the line to `submissions.tsv` by hand. The EPFL VPN is needed and drops often.
+- zsh does not split `$VAR`: pass `VAR=VAL` arguments to `kuma-submit` one by one.
 
 ## Rules to remember
 
 Catalog data only; pretraining datasets only in pretraining, post-training datasets only in SFT; no generated data;
-RL problems fixed. Nothing merged to main; shared runs in `/work/cs-433/ghost-summoners` (`tools/kuma-share`).
+RL problems fixed. Nothing merged to main; shared runs in `/work/cs-433/ghost-summoners` (`tools/kuma-share`),
+only on request; `tools/kuma-runs --write` also copies there. `nanochat/rl.py` and `scripts/chat_rl.py` must not change; validation is for selection, never training.
+Kuma only pulls (read-only deploy key): no personal GitHub credentials or agent forwarding there.

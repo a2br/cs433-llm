@@ -19,14 +19,14 @@ experiment docs and `STATUS.md`.
 | `p2-fn` | P1-d mix with the `codeparrot_fn` filter | `best-model.md` |
 | `sh12`, `sh16` | H2 shape test at the d8 FLOPs: d12 × 448, d16 × 384 | `r5-capacity.md` |
 | `d14-333` | final size: d14, ⅓ mix with all of codeparrot, 92.9% of B | `best-model.md` |
-| `d20-333` | H2 at the d14 FLOPs: d20 × 768 (still training when the table was generated) | `r5-capacity.md` |
+| `d20-333` | H2 at the d14 FLOPs: d20 × 768 | `r5-capacity.md` |
 
 **Modifiers:**
 
 | Part | Meaning |
 |---|---|
 | `-s1`, `-s2` right after the base | pretraining seed (`NANOCHAT_SEED`); none = 42. Same data order |
-| `-s4000` | SFT started from base step 4000 instead of the last step |
+| `-s4000`, `-s3000` | SFT started from that base step instead of the last one |
 | `-r2-` before the SFT variant | post-training repeat with `NANOCHAT_SEED=1` (SFT and RL) |
 | SFT tag equal to the base tag | readout SFT with the V0 recipe, run inside the pretraining job |
 
@@ -39,9 +39,11 @@ Careful: `-r2-` before the variant is a seed, while `-r1` / `-r3` after the vari
 | `ref`, `code`, `codegsm`, `tg100`, `x2`, `mm`, `lr04`, `lr16`, `gsm12`, `nochat` | post-training scout on d8 | `post-sft-scout.md` |
 | `cgnm` | `codegsm` with SmolTalk minus math conversations (`smoltalk_nm`) | `best-model.md` |
 | `cgst`, `cgsh` | stricter SmolTalk filter; short GSM8K solutions | `best-model.md` round 2 |
-| `nc`, `ncsh` | no SmolTalk; plus short GSM8K. `ncsh` is the current best recipe | `best-model.md` round 3 |
+| `nc`, `ncsh` | no SmolTalk; plus short GSM8K. best recipe until round 5 | `best-model.md` round 3 |
 | `c1` – `c4` | GSM8K weightings without SmolTalk, d8 | `best-model.md` round 4 |
-| `x350`, `x700`, `x700m2` | large SFT: TinyGSM 350K / 700K, Magicoder ×2 | `r5-capacity.md` |
+| `x350`, `x700`, `x700m2`, `x700m3` | large SFT: TinyGSM 350K / 700K, Magicoder ×2 / ×3 | `r5-capacity.md` |
+| `x700m2inv` | `x700m2` + inverse TinyGSM questions ×5 (`tinygsm_inv`) | `r7-plan.md` |
+| `x1400m2` | TinyGSM 700K × 2 epochs, Magicoder ×2 | `r7-plan.md` |
 
 **RL suffixes** (exact tokens in the RL table):
 
@@ -55,7 +57,7 @@ Careful: `-r2-` before the variant is a seed, while `-r1` / `-r3` after the vari
 
 **Data sources** named in mixtures are built by `runs/prep_data.sh` from `configs/data/`: `pt_mix.json` (fineweb,
 finemath, codeparrot; gsm8k, mbpp, tinygsm, smoltalk), `post_sft.json` (+ tinygsm_l, metamathqa, magicoder), `best.json`
-(+ codeparrot_all, codeparrot_fn, tinygsm_xl, smoltalk_nm, smoltalk_st, gsm8k_short, gsm8k_1c; filters in `my_filters.py`).
+(+ codeparrot_all, codeparrot_fn, tinygsm_xl, smoltalk_nm, smoltalk_st, gsm8k_short, gsm8k_1c, tinygsm_inv; filters in `my_filters.py`).
 The tokenizer is the same for every tag (vocab 32768, `$NANOCHAT_BASE_DIR/tokenizer`, team copy in `tokenizer/`).
 
 ## All tags
@@ -66,14 +68,14 @@ the cumulative training FLOPs of the lineage (B = 3e18). Shared = a copy is in t
 
 <!-- generated -->
 
-Generated 2026-12-03 by `tools/kuma-runs --write`.
+Generated 2026-12-07 by `tools/kuma-runs` (local copy only; the team folder's copy is from 2026-12-03).
 
 ### Base (pretraining)
 
 | Tag | Layers × width (heads × dim) | Steps × batch | Tokens | Mixture | val bpb | % of B | Shared |
 |---|---|---|---|---|---|---|---|
 | `d14-333` | 14 × 896 (7 × 128) | 4666 × 512 | 2.45B | `d14_web_math_code_33_33_33.json` | 0.878 | 92.9 | yes |
-| `d20-333` | 20 × 768 (12 × 64) | 2000 × 512 | 1.05B | `d14_web_math_code_33_33_33.json` | 0.965 | 41.6 |  |
+| `d20-333` | 20 × 768 (12 × 64) | 4470 × 512 | 2.34B | `d14_web_math_code_33_33_33.json` | 0.876 | 92.9 |  |
 | `p1a-web` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `baseline.json` | 1.094 | 8.4 |  |
 | `p1b-wmc` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `p1_web_math_code_35_35_30.json` | 1.019 | 8.4 |  |
 | `p1c-532` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `p1_web_math_code_50_30_20.json` | 1.053 | 8.4 |  |
@@ -103,11 +105,18 @@ Generated 2026-12-03 by `tools/kuma-runs --write`.
 | `d14-333-nc` | `d14-333` (4666) | 130 | `gsm8k:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5164969 | 95.5 |  |
 | `d14-333-ncsh` | `d14-333` (4666) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5164971 | 95.4 |  |
 | `d14-333-r2-ncsh` | `d14-333` (4666) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171537 | 95.4 |  |
+| `d14-333-s3000-x1400m2` | `d14-333` (3000) | 779 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:2,magicoder:2` | 0.8 | 5211530 | 75.3 |  |
 | `d14-333-s4000-ncsh` | `d14-333` (4000) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | 5171542 | 82.1 |  |
 | `d14-333-s4000-r2-x700` | `d14-333` (4000) | 399 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:1` | 0.8 | 5178130 | 87.6 |  |
+| `d14-333-s4000-r2-x700m2` | `d14-333` (4000) | 450 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:2` | 0.8 | 5186228 | 88.6 |  |
 | `d14-333-s4000-x350` | `d14-333` (4000) | 236 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:0.5,magicoder:1` | 0.8 | 5178128 | 84.4 |  |
 | `d14-333-s4000-x700` | `d14-333` (4000) | 399 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:1` | 0.8 | 5176065 | 87.6 |  |
 | `d14-333-s4000-x700m2` | `d14-333` (4000) | 450 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:2` | 0.8 | 5178129 | 88.6 |  |
+| `d14-333-s4000-x700m2inv` | `d14-333` (4000) | 473 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:2,tinygsm_inv:5` | 0.8 | 5211529 | 89.1 |  |
+| `d14-333-s4000-x700m3` | `d14-333` (4000) | 501 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:3` | 0.8 | 5186229 | 89.6 |  |
+| `d20-333` | `d20-333` (4470) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | – | 95.4 |  |
+| `d20-333-s4000-r2-x700m2` | `d20-333` (4000) | 450 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:2` | 0.8 | 5211528 | 92.5 |  |
+| `d20-333-s4000-x700m2` | `d20-333` (4000) | 450 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:2` | 0.8 | 5186231 | 92.5 |  |
 | `p1a-web` | `p1a-web` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 8.9 |  |
 | `p1b-wmc` | `p1b-wmc` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 8.9 |  |
 | `p1c-532` | `p1c-532` (3200) | 85 | `gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1` | 0.8 | – | 8.9 |  |
@@ -188,13 +197,19 @@ Generated 2026-12-03 by `tools/kuma-runs --write`.
 | `d14-333-ncsh` | `d14-333-ncsh` | 1344 | 3.0e7 / 3.0e7 | 5164971 | 98.5 |  |
 | `d14-333-ncsh-m4c2` | `d14-333-ncsh` | 1352 | 4.0e7 / 2.0e7 | 5171541 | 98.5 |  |
 | `d14-333-r2-ncsh` | `d14-333-r2-ncsh` | 1332 | 3.0e7 / 3.0e7 | 5171537 | 98.5 |  |
+| `d14-333-s3000-x1400m2` | `d14-333-s3000-x1400m2` | 1331 | 3.0e7 / 3.0e7 | 5211530 | 78.3 |  |
 | `d14-333-s4000-ncsh` | `d14-333-s4000-ncsh` | 2100 | 4.8e7 / 4.8e7 | 5171542 | 87.1 |  |
 | `d14-333-s4000-ncsh-f9` | `d14-333-s4000-ncsh` | 1800 | 4.1e7 / 4.1e7 | 5178131 | 86.4 |  |
 | `d14-333-s4000-ncsh-r3` | `d14-333-s4000-ncsh` | 1290 | 3.0e7 / 3.0e7 | 5178127 | 85.3 |  |
 | `d14-333-s4000-r2-x700` | `d14-333-s4000-r2-x700` | 1271 | 3.0e7 / 3.0e7 | 5178130 | 90.8 |  |
+| `d14-333-s4000-r2-x700m2` | `d14-333-s4000-r2-x700m2` | 1313 | 3.0e7 / 3.0e7 | 5186228 | 91.7 |  |
 | `d14-333-s4000-x350` | `d14-333-s4000-x350` | 1270 | 3.0e7 / 3.0e7 | 5178128 | 87.5 |  |
 | `d14-333-s4000-x700` | `d14-333-s4000-x700` | 1149 | 3.0e7 / 3.0e7 | 5176065 | 90.7 |  |
 | `d14-333-s4000-x700m2` | `d14-333-s4000-x700m2` | 1325 | 3.0e7 / 3.0e7 | 5178129 | 91.7 |  |
+| `d14-333-s4000-x700m2inv` | `d14-333-s4000-x700m2inv` | 1181 | 3.0e7 / 3.0e7 | 5211529 | 92.2 |  |
+| `d14-333-s4000-x700m3` | `d14-333-s4000-x700m3` | 1316 | 3.0e7 / 3.0e7 | 5186229 | 92.7 |  |
+| `d20-333-s4000-r2-x700m2` | `d20-333-s4000-r2-x700m2` | 975 | 3.0e7 / 3.0e7 | 5211528 | 95.7 |  |
+| `d20-333-s4000-x700m2` | `d20-333-s4000-x700m2` | 893 | 3.0e7 / 3.0e7 | 5186231 | 95.6 |  |
 | `p1d-333-cgnm` | `p1d-333-cgnm` | 476 | 1.0e7 / 1.0e7 | 5133437 | 9.7 |  |
 | `p1d-333-cgnm-m2` | `p1d-333-cgnm` | 532 | 2.0e7 / 0.0e0 | 5162836 | 9.8 |  |
 | `p1d-333-cgsh` | `p1d-333-cgsh` | 488 | 1.0e7 / 1.0e7 | 5162838 | 9.7 |  |
