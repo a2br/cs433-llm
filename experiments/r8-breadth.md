@@ -1,0 +1,68 @@
+# Round 8: breadth
+
+Written 2026-12-07, before any result. Index: `STATUS.md`.
+
+Rounds 2–7 mostly changed the SFT mixture on one base. Here: candidates that differ in kind, short pilots.
+
+## Protocol
+
+- Every arm gets the same short RL (1e7 math + 1e7 code, ~1% of B), since the score after SFT alone does not predict the score after RL.
+- Reference arm: the `d14-333` step 3000 + `x1400m2` SFT checkpoint with the same short RL (its long RL gave 41.54, 1 seed).
+- Score: greedy on `data/val`. Also `scripts/probe.py`: mean accuracy of 8 samples at T = 1 (less noisy), and accuracy with the
+  answer format swapped (math ↔ python), which separates skill from format.
+- One seed per arm. Full-pipeline noise is 0.5–5 points, so a difference under ~5 is a tie.
+- Dropped: more than 5 below the reference. Kept for a second seed and full RL: 5 above it, or a tie that uses clearly less of B.
+
+## A. Less pretraining, same SFT
+
+Question: how much of the 60% of B spent on generic pretraining does the score need? If little, the rest can pay for a larger
+model or more SFT.
+
+| Arm | Job | Base | SFT | RL | % of B |
+|---|---|---|---|---|---|
+| a0-ref | 5228319 | step 3000 | `x1400m2` (existing) | 1e7/1e7 | ~76 |
+| a2-s2000 | 5228318 | step 2000 | `x1400m2` | 1e7/1e7 | ~56 |
+| a1-s1000 | 5228315 | step 1000 | `x1400m2` | 1e7/1e7 | ~36 |
+
+Caveat: steps 1000 and 2000 come from a run planned for 4666 steps, so their LR has not decayed as it would in a shorter run.
+
+## Why the score stalls near 40
+
+`scripts/probe.py` on the best models (val suite, greedy; not the official evaluator, ±0.5 of it). The same problems asked in the
+other answer format:
+
+| Model | arithmetic | as Python | gsm8k_easy | as Python | python_math | as math |
+|---|---|---|---|---|---|---|
+| `d14-333-s3000-x1400m2` RL (41.54) | 43.5 | **92.5** | 32.0 | **64.6** | 76.0 | 27.5 |
+| same, after SFT only | 8.0 | 85.5 | 17.0 | 64.0 | 73.0 | 13.5 |
+
+The model solves the arithmetic questions in Python and fails them in the calculator format. The gap (49 points on arithmetic, 33 on
+gsm8k_easy) is format, not skill, and it is the largest gap we know of. Arithmetic is 200 bare questions ("What is 78 times 95?");
+no SFT source contains such prompts. Wrong answers loop ("582 plus 74 is 582 plus 74 is…"), add a second step, or drop the minus sign.
+
+## Loader: long documents lose their tail
+
+`nanochat/dataloader.py` packs whole documents into rows of 1025 tokens. A longer document never fits and only gives its first
+tokens when nothing else fits; the rest is dropped but still counts in the mixture share. Simulated with realistic document lengths,
+the `⅓ web / ⅓ math / ⅓ code` mixture trains on ~56 / 34 / 10. Splitting long documents into up to 8 rows (`--doc-windows 8`,
+off by default) gives 33 / 33 / 34.
+
+## B. Math-format data in two stages
+
+- Question: is the calculator format starved? It is taught by 7.1K GSM8K problems, Python by 679K TinyGSM ones.
+- Setup: `x1400m2` + `metamath_fwd:2` (148K forward MetaMath questions, answers without calculator calls), from step 3000. Then a short second
+  SFT on calculator GSM8K and MBPP only (`gsm8k:2,gsm8k_short:4,mbpp:4`, LR 0.2, batch 128) to bring the calculator back.
+- Expected: gsm8k_easy and arithmetic up in math format, `python_math→math` up. Risk: MetaMath answers do not call the calculator.
+- Drop if: arithmetic falls after stage 2, or the total is more than 5 below the reference.
+
+## C. Same data, four times more updates
+
+- Question: is 779 SFT steps of 524K tokens too few, too large updates? (Batch 512, LR 0.8 were never tuned at scale.)
+- Setup: `x1400m2` with batch 128 (about 3100 steps) and LR 0.5 × pretraining. Same data, same FLOPs.
+- Drop if: score after RL is more than 5 below the reference. A tie is not worth keeping.
+
+## D. Pretraining with the loader fix
+
+- Question: does a base that really sees ⅓ code (and bodies, not headers) solve more?
+- Setup: d8 proxy, same as `p1d-333` (`p1d-w8`, `--doc-windows 8`, then the `c1` SFT, 2 seeds). Reference: 14.71 ± 1.38 (3 seeds).
+- Continue to d14 only if the d8 mean is at least 1 above the reference and neither seed is below it.

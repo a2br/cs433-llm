@@ -23,6 +23,7 @@ BATCH="${BATCH:-256}"
 # NANOCHAT_SEED=<n> (env) gives a seed replicate: another weight init, same data order
 VAL_SOURCES="${VAL_SOURCES:-fineweb,finemath,codeparrot}"   # fixed per-source val bpb, the main metric
 SAVE_EVERY="${SAVE_EVERY:--1}"         # long runs: checkpoint every N steps
+PT_ARGS="${PT_ARGS:-}"                 # extra base_train flags, e.g. "--doc-windows 8"
 RESUME="${RESUME:--1}"                 # resume base_train from this step (needs SAVE_EVERY in the first job)
 
 command -v uv &> /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -40,7 +41,7 @@ python -m scripts.base_train \
     --num-iterations=$ITERS --batch-size=$BATCH \
     --device-batch-size=32 \
     --val-sources="$VAL_SOURCES" \
-    --save-every=$SAVE_EVERY --resume-from-step=$RESUME \
+    --save-every=$SAVE_EVERY --resume-from-step=$RESUME $PT_ARGS \
     --model-tag=$TAG --run=$WANDB_RUN
 
 # readout SFT, V0 recipe by default (512 sequences per step as in V0, not the d8 pretraining batch)

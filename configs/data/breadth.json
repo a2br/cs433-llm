@@ -34,7 +34,7 @@
     },
     "metamath_fwd": {
       "registry": "metamathqa",
-      "filter": "my_filters:metamath_forward"
+      "filter": "my_filters:metamath_forward_plain"
     },
     "smoltalk_py": {
       "registry": "smoltalk",

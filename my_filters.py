@@ -95,11 +95,12 @@ def tinygsm_inverse(doc, record):
 # --- MetaMathQA, forward questions ------------------------------------------------------------------------
 # Backward questions ("the value of unknown variable x") have an unrelated phrasing and many wrong solutions.
 # Keep answered forward questions (rephrased GSM8K problems and alternative solutions), not too long.
-def metamath_forward(doc, record):
+def metamath_forward_plain(doc, record):
     question, answer = doc["messages"][0]["content"], doc["messages"][1]["content"]
     if re.search(r"unknown variable|value of x\b", question, re.I):
         return False
-    return "####" in answer and len(answer) <= 900
+    # "<<4*3.5=14>>" left as text (3% of the rows) would teach to write calculator calls instead of making them
+    return "####" in answer and "<<" not in answer and len(answer) <= 900
 
 
 # --- SmolTalk, Python functions ---------------------------------------------------------------------------
