@@ -2,6 +2,28 @@
 
 Updated 2026-12-07. Tag → config: `RUNS.md`. Scores ×100 on `data/val`; subsets: mbpp_easy / python_math / arithmetic / gsm8k_easy (%).
 
+## Keeping the docs up to date
+
+| Doc | Holds |
+|---|---|
+| `STATUS.md` | current best, findings, hypotheses, running jobs, next steps |
+| `TREE.md` | every scored model under its parent (only copy of the tree) |
+| `RUNS.md` | tag → config; tables generated from the checkpoints |
+| `r<N>-*.md` | one per round: design, jobs, results, conclusions (latest: `r7-plan.md`) |
+
+**When submitting jobs**
+1. Round doc: job id, name, setup, what it tests, commit.
+2. `STATUS.md`: list them as running under "Next steps".
+
+**When jobs finish**
+1. Take scores from `results/*.json` (official), never from `*.full.jsonl`. Always give the four subsets, % of B and the number of seeds.
+2. Round doc: results table and conclusions. Record failed jobs and why.
+3. `TREE.md`: add the model under the checkpoint it started from; update the marks (★ ☆ ✗) and the date.
+4. `STATUS.md`: current best, findings, hypotheses, next steps, date.
+5. `RUNS.md`: explain any new tag part by hand, then paste the output of `tools/kuma-runs` below `<!-- generated -->`
+   (`--write` does it too, but also copies to the team folder).
+6. Commit (one short line) and push to `best-model`.
+
 ## Current best
 
 Official evaluator scores (`results/*.json`).
