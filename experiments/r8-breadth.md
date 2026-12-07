@@ -123,3 +123,19 @@ Submitted 2026-12-07. A: commit d9acf3f. B, C, D: 60166c3.
 | 5228641 | e-short-d20 | E | **failed** after 1 s: collided with 5228640 creating the same `.venv` (fixed in `runs/kuma.sbatch`) |
 | 5228744 / 5228745 | e-short-d20 / e-short-d20-r2 | E | RL 6e6/6e6 on `d20-333-s4000-x700m2` and `d20-333-s4000-r2-x700m2`, tags `…-r06` (commit 97c2a39) |
 | 5228743 | f-pyfirst | F | `d14-333-s3000-pyfirst`, then `-st2`, RL 1e7/1e7 from `-st2` (commit 97c2a39) |
+
+## Results
+
+Official scores, 1 seed per row. Subsets: mbpp_easy / python_math / arithmetic / gsm8k_easy.
+
+| Arm | Model | Stage | Score | Subsets | % of B |
+|---|---|---|---|---|---|
+| – | `d14-333-s3000-x1400m2` (round 7) | RL 3e7/3e7 | 41.54 | 13.2 / 76.5 / 44.5 / 32.0 | 78.3 |
+| A | a0-ref, same SFT | RL 1e7/1e7 | 33.97 | 5.5 / 72.0 / 30.5 / 27.9 | 76.3 |
+| E | e-short-d14, same SFT | RL 6e6/6e6 | 34.30 | 9.9 / 75.5 / 20.5 / 31.3 | 75.9 |
+| A | a2-s2000 | SFT only | 29.01 | 4.4 / 78.0 / 10.5 / 23.1 | 55.3 |
+| A | a1-s1000 | SFT only | 24.41 | 2.2 / 66.0 / 7.0 / 22.4 | 35.4 |
+
+- E on d14: no reward dip (math 0.72–0.80, code 0.66–0.73 throughout), and still 7 below the long RL. On d14 the dip is not what costs points;
+  a shorter RL costs arithmetic (44.5 → 30.5 → 20.5 for 3e7, 1e7, 6e6). **Dropped for d14.** d20 is still running.
+- a0-ref: math reward stays at 0.62–0.80, but code reward falls from 0.73 to 0.38 at step 300 and ends at 0.45. mbpp 5.5 is partly that.
