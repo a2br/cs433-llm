@@ -72,6 +72,9 @@ finish() {
 trap finish EXIT
 trap 'echo "received SIGTERM (time limit or scancel)"; exit 143' TERM
 
+# jobs of one commit share a worktree: create its Python environment under a lock, or jobs that start together collide
+flock .venv.lock bash -c '[ -d .venv ] || uv venv; uv sync --extra gpu' || echo "WARNING: environment setup failed, the runner will retry"
+
 # run in the background and wait, so the TERM trap fires right away instead of after the runner exits
 bash "$RUNNER" &
 wait $!

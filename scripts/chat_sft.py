@@ -62,6 +62,7 @@ parser.add_argument("--embedding-lr", type=float, default=None, help="learning r
 parser.add_argument("--unembedding-lr", type=float, default=None, help="learning rate for unembedding parameters (Adam) (default: inherit from pretrain)")
 parser.add_argument("--matrix-lr", type=float, default=None, help="learning rate for matrix parameters (Muon) (default: inherit from pretrain)")
 parser.add_argument("--init-lr-frac", type=float, default=0.8, help="initial LR as fraction of base LR")
+parser.add_argument("--weight-decay", type=float, default=None, help="Muon weight decay (default: keep the value in the loaded optimizer state, i.e. the pretraining decay at that step, 0 without a state)")
 parser.add_argument("--warmup-ratio", type=float, default=0.0, help="ratio of iterations for LR warmup")
 parser.add_argument("--warmdown-ratio", type=float, default=0.5, help="ratio of iterations for LR warmdown")
 parser.add_argument("--final-lr-frac", type=float, default=0.0, help="final LR as fraction of initial LR")
@@ -145,7 +146,8 @@ print0(f"Total batch size {total_batch_size:,} => gradient accumulation steps: {
 token_bytes = get_token_bytes(device=device)
 
 # Initialize the Optimizer (combined MuonAdamW: Muon for matrix params, AdamW for rest)
-# Note that pretraining ramps weight_decay to zero by end of pretraining, so SFT continues with zero
+# weight_decay=0 here, but loading the optimizer state below brings back the pretraining value of that step (d14-333: 0.167 at step
+# 1000, 0.053 at step 3000, 0 at the end). --weight-decay overrides it.
 optimizer = model.setup_optimizer(unembedding_lr=args.unembedding_lr, embedding_lr=args.embedding_lr, matrix_lr=args.matrix_lr, weight_decay=0.0)
 
 # Optionally warm-start optimizer from pretrained checkpoint (momentum buffers etc.)
@@ -164,6 +166,11 @@ if args.load_optimizer:
         print0("Loaded optimizer state from pretrained checkpoint (momentum buffers only, LRs reset)")
     else:
         print0("WARNING: optimizer checkpoint not found, starting with fresh optimizer (slightly worse)")
+
+for group in optimizer.param_groups:
+    if group["kind"] == "muon" and args.weight_decay is not None:
+        group["weight_decay"] = args.weight_decay
+print0(f"Muon weight decay: {sorted({group['weight_decay'] for group in optimizer.param_groups if group['kind'] == 'muon'})}")
 
 # GradScaler for fp16 training (bf16/fp32 don't need it)
 scaler = torch.amp.GradScaler() if COMPUTE_DTYPE == torch.float16 else None

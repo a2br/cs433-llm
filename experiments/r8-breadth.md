@@ -8,8 +8,9 @@ Rounds 2–7 mostly changed the SFT mixture on one base. Here: candidates that d
 
 - Every arm gets the same short RL (1e7 math + 1e7 code, ~1% of B), since the score after SFT alone does not predict the score after RL.
 - Reference arm: the `d14-333` step 3000 + `x1400m2` SFT checkpoint with the same short RL (its long RL gave 41.54, 1 seed).
-- Score: greedy on `data/val`. Also `scripts/probe.py`: mean accuracy of 8 samples at T = 1 (less noisy), and accuracy with the
-  answer format swapped (math ↔ python), which separates skill from format.
+- Score: official greedy on `data/val` (`results/*.json`). `scripts/probe.py` is a diagnostic only: accuracy with the answer format swapped
+  (math ↔ python), and the mean accuracy of 8 samples at T = 1. The sampled score does not track the greedy one (Pearson 0.32 over 11
+  models, 0.03 over the 9 after RL), so it selects nothing.
 - One seed per arm. Full-pipeline noise is 0.5–5 points, so a difference under ~5 is a tie.
 - Dropped: more than 5 below the reference. Kept for a second seed and full RL: 5 above it, or a tie that uses clearly less of B.
 
@@ -24,7 +25,10 @@ model or more SFT.
 | a2-s2000 | 5228318 | step 2000 | `x1400m2` | 1e7/1e7 | ~56 |
 | a1-s1000 | 5228315 | step 1000 | `x1400m2` | 1e7/1e7 | ~36 |
 
-Caveat: steps 1000 and 2000 come from a run planned for 4666 steps, so their LR has not decayed as it would in a shorter run.
+Caveats:
+- Steps 1000 and 2000 come from a run planned for 4666 steps, so their LR has not decayed as it would in a shorter run.
+- SFT loads the pretraining optimizer state with its Muon weight decay: 0.167 / 0.115 / 0.053 at step 1000 / 2000 / 3000 (the code comment
+  said 0). So the arms also differ in SFT weight decay. `chat_sft --weight-decay` now sets it; repeat the better arm with 0.053 if it is close.
 
 ## Why the score stalls near 40
 
@@ -36,9 +40,12 @@ other answer format:
 | `d14-333-s3000-x1400m2` RL (41.54) | 43.5 | **92.5** | 32.0 | **64.6** | 76.0 | 27.5 |
 | same, after SFT only | 8.0 | 85.5 | 17.0 | 64.0 | 73.0 | 13.5 |
 
-The model solves the arithmetic questions in Python and fails them in the calculator format. The gap (49 points on arithmetic, 33 on
-gsm8k_easy) is format, not skill, and it is the largest gap we know of. Arithmetic is 200 bare questions ("What is 78 times 95?");
-no SFT source contains such prompts. Wrong answers loop ("582 plus 74 is 582 plus 74 is…"), add a second step, or drop the minus sign.
+With the Python accuracy in place of the native one on the two math subsets, all 11 models sit at 57–62, while their scores run from 27 to 41:
+the recipes differ mostly in how much of a similar skill reaches the calculator format. 62 is an upper bound, not a forecast.
+- arithmetic is mostly format and stopping. 200 bare questions ("What is 78 times 95?"); almost no SFT prompt looks like them. Wrong answers loop
+  ("582 plus 74 is 582 plus 74 is…"), add a second step, or drop the minus sign. Stopping at the first correct calculator value would
+  give 64.0 instead of 43.5 (best model).
+- gsm8k_easy is mostly planning: the same oracle gives 37.4 instead of 32.0. Solving in prose is taught by 7.1K problems, in Python by 679K.
 
 Averages of RL checkpoints from step 400 on, against the last checkpoint (probe, greedy): x1400m2 41.16 → 40.54, x700m2 39.01 → 40.95 and
 35.64 → 38.04. Nearly all of it is arithmetic. +1.2 on average over 3 runs, within noise: not a candidate.
@@ -55,6 +62,8 @@ off by default) gives 33 / 33 / 34.
 - Question: is the calculator format starved? It is taught by 7.1K GSM8K problems, Python by 679K TinyGSM ones.
 - Setup: `x1400m2` + `metamath_fwd:2` (148K forward MetaMath questions, answers without calculator calls), from step 3000. Then a short second
   SFT on calculator GSM8K and MBPP only (`gsm8k:2,gsm8k_short:4,mbpp:4`, LR 0.2, batch 128) to bring the calculator back.
+- Weakness found after launch: 49% of the rows (72,130 of 148,095) repeat a GSM8K train question word for word, so only 57,285 questions are
+  new, and stage 2 repeats problems that stage 1 already saw 6–18 times. A good result counts; a bad one does not settle the idea.
 - Expected: gsm8k_easy and arithmetic up in math format, `python_math→math` up. Risk: MetaMath answers do not call the calculator.
 - Drop if: arithmetic falls after stage 2, or the total is more than 5 below the reference.
 
@@ -62,6 +71,7 @@ off by default) gives 33 / 33 / 34.
 
 - Question: is 779 SFT steps of 524K tokens too few, too large updates? (Batch 512, LR 0.8 were never tuned at scale.)
 - Setup: `x1400m2` with batch 128 (about 3100 steps) and LR 0.5 × pretraining. Same data, same FLOPs.
+- Not a clean test: four times more steps at LR 0.5 also means ~2.5 times more cumulative weight decay (0.053, inherited).
 - Drop if: score after RL is more than 5 below the reference. A tie is not worth keeping.
 
 ## D. Pretraining with the loader fix
@@ -78,8 +88,22 @@ only control we have.
 
 - Question: does RL with the LR at 0 before the dip keep the gain without the damage? And was d20 rejected because of it?
 - Setup: RL 6e6/6e6 (~265 steps) on the existing SFT checkpoints `d14-333-s3000-x1400m2` and `d20-333-s4000-x700m2`.
+- Expectation: little on d14, where the greedy score does not follow the dip (x700m2: 37.9 / 33.7 at step 200, 41.7 / 36.9 at step 400).
+  On d20 it does (40.5 at step 100, 21.8 at step 300), so d20 is the real test, on both SFT seeds.
 - Read: the reward curve first (no dip), then the score against the long RL of the same checkpoint (41.54; d20 39.51 and 32.5).
 - The other arms use RL 1e7/1e7 (~440 steps), which may end inside the recovery. Check their reward curves before comparing scores.
+
+## F. Python first, calculator last, GSM8K not memorised
+
+SFT shows every GSM8K problem 6 times (18 if short), and 97% of the RL math problems are among them: RL starts at 0.74 reward on its
+training problems, against 21% on held-out, easier ones (T = 1).
+
+- Question: does RL gain more when the model has not memorised its problems, and when the calculator format comes last?
+- Setup, from step 3000: stage 1 `tinygsm_xl:2,magicoder:1,smoltalk_py:1` (no GSM8K, no MBPP; `smoltalk_py` = 45.6K short Python functions,
+  closer to mbpp than Magicoder). Stage 2 `gsm8k:3,gsm8k_short:2,mbpp:4,tinygsm_xl:0.05`, LR 0.3, batch 128. RL 1e7/1e7.
+- Check first: mean math reward over the first 10 RL math steps below 0.5; otherwise it did not test the idea.
+- Drop if: more than 2 below the reference after RL, or more than 40% of the arithmetic answers never call the calculator. Second seed if
+  within −2 to +3.
 
 ## Jobs
 

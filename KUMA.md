@@ -12,7 +12,8 @@ Never put personal GitHub credentials, `gh` logins or SSH agent forwarding on Ku
 | Results JSON + status | `~/cs433-llm/results/<jobid>/`, copied to `kuma-results/<jobid>/` on your laptop |
 | Shared with the team | `/work/cs-433/ghost-summoners/` (keeper checkpoints, prepared data, results; debierre, yqian, gfischer by ACL) |
 
-Limits (checked 2026-11-28): 24 h per job, 4 GPUs per user at once, L40S with 45 GB usable.
+Limits (checked 2026-12-07): 24 h per job, L40S with 45 GB usable. The `academic` QOS lists 4 GPUs per user, but the limit of the `l40s`
+partition (400) takes precedence: 8 jobs ran at once.
 The baseline takes ~3–3.5 h on one L40S (estimate; the A100 figure is 1.7 h).
 
 ## One-time setup
