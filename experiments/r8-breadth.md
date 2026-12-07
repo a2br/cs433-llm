@@ -66,3 +66,18 @@ off by default) gives 33 / 33 / 34.
 - Question: does a base that really sees ⅓ code (and bodies, not headers) solve more?
 - Setup: d8 proxy, same as `p1d-333` (`p1d-w8`, `--doc-windows 8`, then the `c1` SFT, 2 seeds). Reference: 14.71 ± 1.38 (3 seeds).
 - Continue to d14 only if the d8 mean is at least 1 above the reference and neither seed is below it.
+
+## Jobs
+
+Submitted 2026-12-07. A: commit d9acf3f. B, C, D: 60166c3.
+
+| Job | Name | Arm | Setup |
+|---|---|---|---|
+| 5228294 | probe1 | – | `scripts.probe` on 6 existing models and 5 checkpoint averages |
+| 5228312 | prep-r8 | – | builds `metamath_fwd`, `smoltalk_py` (first version of the filter, 3% `<<…>>` rows) |
+| 5228557 | prep-r8b | – | rebuilds `metamath_fwd` without those rows |
+| 5228330 | smoke-r8 | – | 4 steps each of prompt-loss SFT and stage 2: both run; not a result |
+| 5228319 / 5228318 / 5228315 | a0-ref / a2-s2000 / a1-s1000 | A | see above |
+| 5228558 | b-mm | B | `d14-333-s3000-x1400m2mm`, then `-st2`, RL 1e7/1e7 from `-st2` |
+| 5228559 | c-b128 | C | `d14-333-s3000-x1400m2b128`, RL 1e7/1e7 |
+| 5228560 / 5228561 | d-w8 / d-w8-s1 | D | `p1d-w8`, `p1d-w8-s1` (seeds 42, 1), SFT only |

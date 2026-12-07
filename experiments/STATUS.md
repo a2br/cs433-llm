@@ -71,7 +71,16 @@ Later additions: inverse-question oversampling ✗ and d20 ✗ (round 7, `r7-pla
 
 ## Next steps
 
-Nothing is running. None of these is launched or decided.
+Running: round 8, breadth (`r8-breadth.md`). None of the items below is launched or decided.
+
+| Job | Name | Tests |
+|---|---|---|
+| 5228319, 5228318, 5228315 | a0-ref, a2-s2000, a1-s1000 | less pretraining, same SFT (RL 1e7/1e7) |
+| 5228558 | b-mm | MetaMath in stage 1, calculator GSM8K in a short stage 2 (after 5228557 prep-r8b) |
+| 5228559 | c-b128 | SFT batch 128, LR 0.5 |
+| 5228560, 5228561 | d-w8, d-w8-s1 | d8 pretraining with `--doc-windows 8`, seeds 42 and 1 |
+| 5228294 | probe1 | format swap and checkpoint averages on the existing models |
+
 
 1. Replicate `x1400m2` (41.54, 1 seed) with 2 more post-training seeds, ~5 h each. Command (change the seed and `-r2` / `-r3`):
 
