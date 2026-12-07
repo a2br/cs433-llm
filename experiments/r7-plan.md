@@ -4,7 +4,7 @@ Written 2026-12-05. Index: `STATUS.md`.
 
 ## The best recipe, setting by setting
 
-d14 x700m2 + RL: 37.32 ± 2.38 (2 seeds), 11.0 / 70.3 / 40.5 / 27.6, 91.7% of B. Same on d20: 39.55 (1 seed), 95.6%.
+d14 x700m2 + RL: 37.22 ± 2.23 (2 seeds), 11.0 / 69.8 / 41.3 / 26.9, 91.7% of B. Same on d20: 39.51 (1 seed), 95.6%.
 
 | Stage | Setting | Value | Baseline (V0) | Evidence |
 |---|---|---|---|---|
@@ -61,3 +61,50 @@ Problems solved by 0 / 1 / 2 / 3 of the three models:
 
 5211525–27 failed at start (all variables passed as one string); resubmitted as 5211528–30, after prep-r7.
 Candidate 5 (d20 planned for 4000 steps) not submitted.
+
+## Results (2026-12-07, official evaluator)
+
+| Run | SFT | + RL | mbpp | py | arith | gsm8k | % of B |
+|---|---|---|---|---|---|---|---|
+| reference: d14 s4000 x700m2 (seeds 42 / 1) | 30.92 / 28.54 | 38.79 / 35.64 | 12.1 / 9.9 | 70.0 / 69.5 | 44.5 / 38.0 | 28.6 / 25.2 | 91.7 |
+| 2: d20 s4000 x700m2 (seeds 42 / 1) | 31.61 / 28.42 | 39.51 / 32.47 | 11.0 / 5.5 | 76.5 / 73.5 | 51.5 / 32.5 | 19.0 / 18.4 | 95.7 |
+| 3: d14 s4000 x700m2 + `tinygsm_inv:5` | 27.72 | 29.16 | 3.3 | 61.5 | 26.0 | 25.9 | 92.2 |
+| **4: d14 s3000 x1400m2** | 27.84 | **41.54** | 13.2 | 76.5 | 44.5 | 32.0 | **78.3** |
+
+- **4**: best on mbpp, gsm8k and tied on python_math, with 22% of B unused. One seed, best of several arms, so expect
+  some regression. Two changes at once (step 3000, TinyGSM ×2). After SFT alone it is no better than the others.
+- **2**: d20 is not better than d14 (35.99 ± 4.98 vs 37.22 ± 2.23), costs 4% more of B, and is worse on gsm8k in both seeds.
+- **3**: inverse questions did not improve (37% vs 48 / 48% for the references) and the total dropped. Rejected, 1 seed.
+
+Candidate 1, RL checkpoints (from completion dumps, not the official evaluator):
+
+| d14 x700m2, RL step | 200 | 400 | 600 | 800 | 1000 | 1200 | end |
+|---|---|---|---|---|---|---|---|
+| seed 42 | 37.92 | 41.69 | 38.87 | 39.37 | 38.92 | 38.61 | 39.00 |
+| seed 1 | 33.66 | 36.90 | 38.16 | 38.25 | 36.91 | 36.22 | 35.64 |
+
+| d20 x700m2 (seed 42), RL step | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | end |
+|---|---|---|---|---|---|---|---|---|---|
+| score | 40.50 | 35.63 | 21.82 | 23.64 | 26.99 | 34.66 | 36.14 | 38.40 | 39.55 |
+| doubled `python_start`, arithmetic (%) | 0 | 0 | 80 | 97 | 98 | 77 | 59 | 41 | 42 |
+
+- d14: flat from step 400 (means 39.3 / 38.5 / 38.8 / 37.9 / 37.4 / 37.3). The gain from picking a step is within noise.
+  Most of the RL gain is there by step 200–400.
+- d20: the calculator format collapses between steps 200 and 300, then partly recovers. RL is unstable on this model.
+
+## Correction to rounds 5 and 6
+
+Those tables in `r5-capacity.md` (H1, round 6) were computed from the completion dumps (`*.full.jsonl`), not the official
+evaluator. They differ by up to 1.4 points (batching). Official, after SFT / after RL:
+
+| Run | SFT | RL |
+|---|---|---|
+| x350 | 26.64 | 28.45 |
+| x700 (42 / 1) | 26.90 / 26.42 | 36.43 / 34.70 |
+| x700m2 (42 / 1) | 30.92 / 28.54 | 38.79 / 35.64 |
+| x700m3 | 26.73 | 37.38 |
+| D-r3 (ncsh) | | 24.90 |
+| d20 ncsh readout | 26.26 | |
+| d20 s4000 x700m2 | 31.61 | 39.51 |
+
+No conclusion changes.

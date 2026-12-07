@@ -100,6 +100,8 @@ Arithmetic stages (d12 / d16): correct 20 / 15, tool 17 / 16, invented 14 / 14, 
 
 ### H1 results: large SFT on the step-4000 base (RL 3e7 + 3e7 unless noted)
 
+Scores here come from completion dumps; official scores: `r7-plan.md`, last section.
+
 | Arm | SFT | + RL | mbpp | py | arith | gsm8k | % of B |
 |---|---|---|---|---|---|---|---|
 | `ncsh` (100K), D-r3 | 24.32 | 24.27 | 3.3 | 56.0 | 23.5 | 14.3 | ~86 |
@@ -139,6 +141,8 @@ D-f9 (5178131) at RL step 1900 (checkpoints up to 1800 kept); d20-333 (5178399) 
 | 5186231 | d20-x700m2 | after 5186230: x700m2 SFT + RL 3e7/3e7 on d20 step 4000 (~83% of B pretraining, ~95% total) | H1 + H2 together |
 
 ### Round 6 results
+
+Scores here come from completion dumps; official scores: `r7-plan.md`, last section.
 
 | Model | SFT | + RL | mbpp | py | arith | gsm8k | % of B |
 |---|---|---|---|---|---|---|---|

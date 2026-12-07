@@ -1,12 +1,14 @@
 # Status (branch `best-model`, not merged)
 
-Updated 2026-12-05. Tag → config: `RUNS.md`. Scores ×100 on `data/val`; subsets: mbpp_easy / python_math / arithmetic / gsm8k_easy (%).
+Updated 2026-12-07. Tag → config: `RUNS.md`. Scores ×100 on `data/val`; subsets: mbpp_easy / python_math / arithmetic / gsm8k_easy (%).
 
 ## Current best
 
-`d14-333` base step 4000 + `x700m2` SFT (all 700K TinyGSM, Magicoder ×2) + RL 3e7/3e7: **37.32 ± 2.38** (2 seeds: 39.00, 35.64),
-11.0 / 70.3 / 40.5 / 27.6, 91.7% of B.
-Candidate: same on the d20 × 768 base (step 4000): 39.55 (1 seed), 11.0 / 77.0 / 50.5 / 19.7, 95.6% of B.
+Official evaluator scores (`results/*.json`).
+
+- Best confirmed on 2 seeds: `d14-333` step 4000 + `x700m2` SFT + RL 3e7/3e7: **37.22 ± 2.23** (38.79, 35.64), 11.0 / 69.8 / 41.3 / 26.9, 91.7% of B.
+- Best single run: `d14-333` **step 3000** + `x1400m2` SFT (TinyGSM 700K ×2 epochs, Magicoder ×2) + same RL: **41.54** (1 seed),
+  13.2 / 76.5 / 44.5 / 32.0, **78.3% of B**. Not replicated.
 
 ## Research tree
 
@@ -22,8 +24,8 @@ V0 baseline (d12, web only, V0 SFT, 35% of B)                         8.00   1.1
       │  │  └─ math-only RL 15.50 ✗ · cgst 16.53 ✗ · cgsh 17.12 (d8 saturates)
       │  ├─ C: no SmolTalk, SFT only: c1 14.71 · c2 14.77 · c3 15.57 · c4 13.92 (stopping unchanged)
       │  └─ R5 shape test at d8 FLOPs: d12×448 ✓ 16.98 ± 1.43 (+2.27 paired) · d16×384 15.39
-      │     └─ d20×768 at d14 FLOPs: ncsh readout 25.80 (d14: 22.16 / 24.01)
-      │        └─ step 4000 + x700m2 + RL                               39.55 (1 seed)   11.0 / 77.0 / 50.5 / 19.7
+      │     └─ d20×768 at d14 FLOPs: ncsh readout 26.26 (d14: 22.16 / 24.01)
+      │        └─ step 4000 + x700m2 + RL                               35.99 ± 4.98 (39.51, 32.47)   8.2 / 75.0 / 42.0 / 18.7
       └─ d14, 92.9% of B
          ├─ V0 SFT readout                                             13.93
          ├─ cgnm SFT 21.79 → RL 3e7                                    25.15
@@ -33,8 +35,10 @@ V0 baseline (d12, web only, V0 SFT, 35% of B)                         8.00   1.1
          └─ base step 4000 (79.7% of B)
             ├─ D: ncsh SFT 24.32 → RL 5e7/5e7 (step 2100, 87% of B)   28.19   9.9 / 52.0 / 32.5 / 18.4
             ├─ D curve (steps 300–2100): flat after 600 (24.5–28.2)
-            └─ R5 large SFT → RL 3e7: 100K 24.27 · 350K 29.00 · 700K 35.51 / 34.45 · Magicoder ×3 37.24
-               └─ 700K + Magicoder ×2 ★                                    37.32 ± 2.38   11.0 / 70.3 / 40.5 / 27.6
+            └─ R5 large SFT → RL 3e7: 100K 24.90 · 350K 28.45 · 700K 36.43 / 34.70 · Magicoder ×3 37.38
+               └─ 700K + Magicoder ×2 ★                                    37.22 ± 2.23   11.0 / 69.8 / 41.3 / 26.9
+                  ├─ + inverse TinyGSM ×5 ✗                                29.16   3.3 / 61.5 / 26.0 / 25.9
+                  └─ base step 3000, TinyGSM ×2 epochs (78.3% of B)        41.54 (1 seed)   13.2 / 76.5 / 44.5 / 32.0
 ```
 
 ## What we know
@@ -61,14 +65,14 @@ V0 baseline (d12, web only, V0 SFT, 35% of B)                         8.00   1.1
 
 | # | Hypothesis | Test | Status |
 |---|---|---|---|
-| H1 | The logic failures (wrong operation, wrong algorithm) come from too little problem-solving data: 93% of compute is generic pretraining, ~2.5% SFT | Large SFT (all 700K TinyGSM, Magicoder ×2) on the step-4000 base, same RL | **supported**: 24.3 → 29.0 → 35.0 → 39.0 |
-| H2 | A deeper, thinner model reasons better (MobileLLM) | d8 FLOPs: d12×448 +2.27 (3/3 seeds), d16×384 noise. d20×768 at d14 FLOPs | supported at d8; d20: +2.7 readout, +2.2 after RL (1 seed) |
+| H1 | The logic failures (wrong operation, wrong algorithm) come from too little problem-solving data: 93% of compute is generic pretraining, ~2.5% SFT | Large SFT (all 700K TinyGSM, Magicoder ×2) on the step-4000 base, same RL | **supported**: 24.9 → 28.5 → 35.6 (2 seeds) → 37.2 (Magicoder ×2, 2 seeds) |
+| H2 | A deeper, thinner model reasons better (MobileLLM) | d8 FLOPs: d12×448 +2.27 (3/3 seeds), d16×384 noise. d20×768 at d14 FLOPs | supported at d8; not at scale: d20 35.99 ± 4.98 vs d14 37.22 ± 2.23 (2 seeds each) |
 | H3 | Stopping on arithmetic is fixed by more RL, not by SFT data | D 5e7 (step 2100): stopping 42 → 17%, but 26% of arithmetic answers skip the calculator and are gibberish (drift: no arithmetic prompts in RL). D-r3 (3e7), D-curve, D-f9 (9e7) | partly supported |
 | H4 | The best RL step is before the end (drift on arithmetic) | D-curve: flat after step 600 within ±3 noise | not supported |
 
 ## Jobs
 
-Round 6 (5186228–31) done: `r5-capacity.md`. Round 7 plan: `r7-plan.md`; running: 5211523–24, 5211528–30.
+None running. Round 7 done: `r7-plan.md`. Rounds 5–6: `r5-capacity.md`.
 
 ## Rules to remember
 
