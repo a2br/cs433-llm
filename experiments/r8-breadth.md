@@ -133,9 +133,18 @@ Official scores, 1 seed per row. Subsets: mbpp_easy / python_math / arithmetic /
 | – | `d14-333-s3000-x1400m2` (round 7) | RL 3e7/3e7 | 41.54 | 13.2 / 76.5 / 44.5 / 32.0 | 78.3 |
 | A | a0-ref, same SFT | RL 1e7/1e7 | 33.97 | 5.5 / 72.0 / 30.5 / 27.9 | 76.3 |
 | E | e-short-d14, same SFT | RL 6e6/6e6 | 34.30 | 9.9 / 75.5 / 20.5 / 31.3 | 75.9 |
+| – | `d20-333-s4000-x700m2`, seeds 42 / 1 (round 7) | RL 3e7/3e7 | 39.51 / 32.47 | 11.0 / 76.5 / 51.5 / 19.0 and 5.5 / 73.5 / 32.5 / 18.4 | 95.7 |
+| E | e-short-d20, e-short-d20-r2, same SFT | RL 6e6/6e6 | 40.89 / 32.27 | 11.0 / 76.0 / 55.5 / 21.1 and 12.1 / 66.0 / 34.0 / 17.0 | 93.1 |
+| – | d8 `p1d-333` + `c1` (3 seeds, rounds 1–4) | SFT only | 14.71 ± 1.38 | 1.8 / 35.0 / 13.8 / 8.2 | 9.1 |
+| D | d-w8, d-w8-s1 (`p1d-w8`, loader fix) + `c1` | SFT only | 13.57 / 16.50 | 2.2 / 37.5 / 10.5 / 4.1 and 3.3 / 32.5 / 20.0 / 10.2 | 9.1 |
 | A | a2-s2000 | SFT only | 29.01 | 4.4 / 78.0 / 10.5 / 23.1 | 55.3 |
 | A | a1-s1000 | SFT only | 24.41 | 2.2 / 66.0 / 7.0 / 22.4 | 35.4 |
 
 - E on d14: no reward dip (math 0.72–0.80, code 0.66–0.73 throughout), and still 7 below the long RL. On d14 the dip is not what costs points;
-  a shorter RL costs arithmetic (44.5 → 30.5 → 20.5 for 3e7, 1e7, 6e6). **Dropped for d14.** d20 is still running.
+  a shorter RL costs arithmetic (44.5 → 30.5 → 20.5 for 3e7, 1e7, 6e6). **Dropped for d14.**
+- E on d20: no dip in either seed (math 0.73–0.80, code 0.59–0.71), and the score ties the long RL: mean 36.58 against 35.99. The collapse was not
+  what held d20 back, and d20 still does not beat d14 (37.22 ± 2.23). **Dropped.** It needs a fifth of the RL tokens, if d20 is ever used.
+- D: mean 15.04 against 14.71 ± 1.38. Seed 42 is below the reference. The rule was +1 and no seed below: **dropped, no d14 pretraining.** The fix
+  itself works: 97% of the tokens read are trained on, against 43%, and the three sources really get equal shares. With 2 seeds this rules
+  out a large gain, not a small one. Per-source val bpb (measured on document beginnings): code 0.611 → 0.587, math 0.845 → 0.877, web 1.140 → 1.187.
 - a0-ref: math reward stays at 0.62–0.80, but code reward falls from 0.73 to 0.38 at step 300 and ends at 0.45. mbpp 5.5 is partly that.

@@ -75,11 +75,9 @@ Running: round 8, breadth (`r8-breadth.md`). None of the items below is launched
 
 | Job | Name | Tests |
 |---|---|---|
-| 5228319, 5228318, 5228315 | a0-ref, a2-s2000, a1-s1000 | less pretraining, same SFT (RL 1e7/1e7) |
+| 5228318, 5228315 | a2-s2000, a1-s1000 | less pretraining, same SFT (RL 1e7/1e7) |
 | 5228558 | b-mm | MetaMath in stage 1, calculator GSM8K in a short stage 2 (after 5228557 prep-r8b) |
 | 5228559 | c-b128 | SFT batch 128, LR 0.5 |
-| 5228560, 5228561 | d-w8, d-w8-s1 | d8 pretraining with `--doc-windows 8`, seeds 42 and 1 |
-| 5228640, 5228744, 5228745 | e-short-d14, e-short-d20, e-short-d20-r2 | RL 6e6/6e6, short enough to end before the reward collapse |
 | 5228743 | f-pyfirst | Python-only SFT first, then a short calculator stage with few GSM8K epochs |
 
 
