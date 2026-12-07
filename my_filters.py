@@ -90,3 +90,32 @@ _INVERSE = re.compile(r"had some|originally|initially|at first|in the beginning"
 def tinygsm_inverse(doc, record):
     q = next(m["content"] for m in doc["messages"] if m["role"] == "user")
     return bool(_INVERSE.search(q))
+
+
+# --- MetaMathQA, forward questions ------------------------------------------------------------------------
+# Backward questions ("the value of unknown variable x") have an unrelated phrasing and many wrong solutions.
+# Keep answered forward questions (rephrased GSM8K problems and alternative solutions), not too long.
+def metamath_forward(doc, record):
+    question, answer = doc["messages"][0]["content"], doc["messages"][1]["content"]
+    if re.search(r"unknown variable|value of x\b", question, re.I):
+        return False
+    return "####" in answer and len(answer) <= 900
+
+
+# --- SmolTalk, Python functions ---------------------------------------------------------------------------
+# Single-turn requests answered with one parseable Python block that defines a function: the closest chat data to mbpp.
+_BLOCK = re.compile(r"```(?:python|py)\n(.*?)```", re.S)
+
+
+def smoltalk_python(doc, record):
+    messages = [m for m in doc["messages"] if m["role"] != "system"]
+    if len(messages) != 2 or len(messages[1]["content"]) > 2500:
+        return False
+    blocks = _BLOCK.findall(messages[1]["content"])
+    if len(blocks) != 1:
+        return False
+    try:
+        tree = ast.parse(blocks[0])
+    except (SyntaxError, ValueError, RecursionError):
+        return False
+    return any(isinstance(n, ast.FunctionDef) for n in tree.body) and not any(isinstance(n, ast.ClassDef) for n in tree.body)

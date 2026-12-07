@@ -1,0 +1,44 @@
+{
+  "comment": "Breadth round (experiments/r8-breadth.md): sources of x1400m2 (same specs as best.json) plus metamath_fwd (MetaMathQA without the 'unknown variable' questions) and smoltalk_py (SmolTalk, single Python functions).",
+  "pretrain": {
+    "fineweb": {
+      "registry": "fineweb",
+      "num_shards": 4
+    },
+    "finemath": {
+      "registry": "finemath",
+      "num_shards": 8
+    },
+    "codeparrot_all": {
+      "registry": "codeparrot",
+      "num_shards": 10
+    }
+  },
+  "sft": {
+    "gsm8k": {
+      "registry": "gsm8k"
+    },
+    "gsm8k_short": {
+      "registry": "gsm8k",
+      "filter": "my_filters:gsm8k_short"
+    },
+    "mbpp": {
+      "registry": "mbpp"
+    },
+    "tinygsm_xl": {
+      "registry": "tinygsm",
+      "max_docs": 700000
+    },
+    "magicoder": {
+      "registry": "magicoder"
+    },
+    "metamath_fwd": {
+      "registry": "metamathqa",
+      "filter": "my_filters:metamath_forward"
+    },
+    "smoltalk_py": {
+      "registry": "smoltalk",
+      "filter": "my_filters:smoltalk_python"
+    }
+  }
+}

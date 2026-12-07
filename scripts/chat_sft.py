@@ -72,9 +72,12 @@ parser.add_argument("--val-every", type=int, default=0, help="score on the valid
 parser.add_argument("--val-max-problems", type=int, default=400, help="number of validation-suite problems used during training (random subset)")
 parser.add_argument("--val-suite", type=str, default="data/val", help="validation suite directory")
 parser.add_argument("--save-every", type=int, default=-1, help="save a checkpoint every N steps (-1 = only at the end)")
+# Loss
+parser.add_argument("--prompt-loss-weight", type=float, default=0.0, help="loss weight of the user tokens (assistant tokens have 1, calculator outputs 0). Same FLOPs.")
 # Data mixture
 parser.add_argument("--mixture", type=str, default="gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1", help="SFT mixture over built SFT sources, see tasks/registry.py")
 args = parser.parse_args()
+assert 0.0 <= args.prompt_loss_weight <= 1.0
 user_config = vars(args).copy()
 # -----------------------------------------------------------------------------
 
@@ -191,6 +194,17 @@ GreedySolver = load_solver_class("solvers/default.py")
 last_step = False # we will toggle this to True when we reach the end of the training dataset
 approx_progress = 0.0 # will go from 0 to 1 over the course of the epoch
 current_epoch = 1 # track epoch for logging
+output_start, output_end = tokenizer.encode_special("<|output_start|>"), tokenizer.encode_special("<|output_end|>")
+def loss_weights(ids, mask, prompt_weight):
+    """Per-token loss weights: 1 for assistant tokens, prompt_weight for user turns, 0 for BOS and calculator outputs."""
+    weights, in_output = [], False
+    for token, m in zip(ids, mask):
+        in_output = in_output or token == output_start
+        weights.append(1.0 if m else 0.0 if in_output or token == bos_id else prompt_weight)
+        in_output = in_output and token != output_end
+    return weights
+
+bos_id = tokenizer.get_bos_token_id()
 def sft_data_generator_bos_bestfit(split, buffer_size=100):
     """
     BOS-aligned dataloader for SFT with bestfit-pad packing.
@@ -222,6 +236,8 @@ def sft_data_generator_bos_bestfit(split, buffer_size=100):
             # truncate to the row capacity: a longer conversation would never fit in a row, and once the buffer
             # is full of such conversations every row would be pure padding (NaN loss, no progress)
             ids, mask = tokenizer.render_conversation(conversation, max_tokens=row_capacity)
+            if split == "train" and args.prompt_loss_weight > 0:
+                mask = loss_weights(ids, mask, args.prompt_loss_weight)
             conv_buffer.append((ids, mask))
             cursor += ddp_world_size
             if cursor >= dataset_size:
@@ -302,7 +318,7 @@ def sft_data_generator_bos_bestfit(split, buffer_size=100):
         # Apply the loss mask from render_conversation (mask=1 for assistant completions,
         # mask=0 for user prompts, BOS, special tokens, tool outputs). mask[1:] aligns
         # with targets (shifted by 1). Unmasked positions get -1 (ignore_index).
-        mask_tensor = torch.tensor(mask_rows, dtype=torch.int8)
+        mask_tensor = torch.tensor(mask_rows, dtype=torch.float32)
         mask_targets = mask_tensor[:, 1:].to(device=device)
         targets[mask_targets == 0] = -1
 
@@ -312,7 +328,10 @@ def sft_data_generator_bos_bestfit(split, buffer_size=100):
             if content_len < row_capacity:
                 targets[i, content_len-1:] = -1
 
-        yield inputs, targets
+        if split == "train":
+            yield inputs, targets, mask_targets * (targets != -1)
+        else:
+            yield inputs, targets
 
 train_loader = sft_data_generator_bos_bestfit("train")
 build_val_loader = lambda: sft_data_generator_bos_bestfit("val")
@@ -338,7 +357,7 @@ def get_muon_momentum(it):
 
 # -----------------------------------------------------------------------------
 # Training loop
-x, y = next(train_loader) # prefetch the very first batch of data
+x, y, w = next(train_loader) # prefetch the very first batch of data
 min_val_bpb = float("inf")
 smooth_train_loss = 0 # EMA of training loss
 ema_beta = 0.9 # EMA decay factor
@@ -424,14 +443,17 @@ while True:
     synchronize()
     t0 = time.time()
     for micro_step in range(grad_accum_steps):
-        loss = model(x, y)
+        if 0 < args.prompt_loss_weight < 1:
+            loss = (model(x, y, loss_reduction="none") * w.view(-1)).sum() / w.sum().clamp_min(1.0)
+        else: # all supervised tokens weigh the same
+            loss = model(x, y)
         train_loss = loss.detach() # for logging
         loss = loss / grad_accum_steps # each .backward() is a grad sum => normalize loss here
         if scaler is not None:
             scaler.scale(loss).backward()
         else:
             loss.backward()
-        x, y = next(train_loader) # prefetch the next batch while the GPU is busy with forward/backward
+        x, y, w = next(train_loader) # prefetch the next batch while the GPU is busy with forward/backward
         progress = min(max(progress, approx_progress), 1.0) # only increase progress monotonically (the loader prefetches, so clamp at 1)
     # step the optimizer
     lrm = get_lr_multiplier(progress)

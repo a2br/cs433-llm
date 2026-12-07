@@ -22,6 +22,10 @@ RL_CODE_TOKENS="${RL_CODE_TOKENS:-0}"
 SKIP_SFT="${SKIP_SFT:-}"                                   # 1: RL from an existing sft:<base>-<VARIANT>
 BASE_STEP="${BASE_STEP:-}"                                 # SFT from this base step (default: the last)
 TAG_SUFFIX="${TAG_SUFFIX:-}"                               # output tags <base><TAG_SUFFIX>-<VARIANT>
+SFT_ARGS="${SFT_ARGS:-}"                                   # extra chat_sft flags, e.g. "--prompt-loss-weight 0.3"
+STAGE2_MIX="${STAGE2_MIX:-}"                               # second SFT stage on this mixture, from the first one (tag <out>-st2)
+STAGE2_ARGS="${STAGE2_ARGS:---init-lr-frac 0.2 --batch-size 128}"
+PROBE="${PROBE:-}"                                         # 1: scripts.probe after every stage (sampled and cross-format accuracy)
 RL_SUFFIX="${RL_SUFFIX:-}"                                 # RL output tag <base>-<VARIANT><RL_SUFFIX> (several RL runs per SFT)
 
 command -v uv &> /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -40,10 +44,21 @@ for base in $BASES; do
             --model-tag=$base --output-tag=$out ${BASE_STEP:+--model-step=$BASE_STEP} \
             --mixture="$SFT_MIX" --init-lr-frac=$SFT_LR_FRAC \
             --batch-size=$SFT_BATCH --device-batch-size=32 \
-            --val-every=-1 --save-every=-1 \
+            --val-every=-1 --save-every=-1 $SFT_ARGS \
             --run=$WANDB_RUN
         python -m scripts.evaluate --model sft:$out --output results/$out.json --save-outputs results/$out.jsonl
         python -m scripts.dump_completions --model sft:$out --out results/$out.full.jsonl
+        [ -z "$PROBE" ] || python -m scripts.probe --models sft:$out --out results/$out.probe.jsonl
+    fi
+    if [ -n "$STAGE2_MIX" ]; then
+        if [ -z "$SKIP_SFT" ]; then
+            python -m scripts.chat_sft --source=sft --model-tag=$out --output-tag=$out-st2 --mixture="$STAGE2_MIX" \
+                --device-batch-size=32 --val-every=-1 --save-every=-1 $STAGE2_ARGS --run=$WANDB_RUN
+            python -m scripts.evaluate --model sft:$out-st2 --output results/$out-st2.json --save-outputs results/$out-st2.jsonl
+            python -m scripts.dump_completions --model sft:$out-st2 --out results/$out-st2.full.jsonl
+            [ -z "$PROBE" ] || python -m scripts.probe --models sft:$out-st2 --out results/$out-st2.probe.jsonl
+        fi
+        out=$out-st2
     fi
     if [ -n "$do_rl" ]; then
         rl_out=$out$RL_SUFFIX
@@ -51,5 +66,6 @@ for base in $BASES; do
             --math-tokens=$RL_MATH_TOKENS --code-tokens=$RL_CODE_TOKENS --run=$WANDB_RUN
         python -m scripts.evaluate --model rl:$rl_out --output results/$rl_out-rl.json --save-outputs results/$rl_out-rl.jsonl
         python -m scripts.dump_completions --model rl:$rl_out --out results/$rl_out-rl.full.jsonl
+        [ -z "$PROBE" ] || python -m scripts.probe --models rl:$rl_out --out results/$rl_out-rl.probe.jsonl
     fi
 done
