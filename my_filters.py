@@ -1,5 +1,6 @@
 """Selection filters for configs/data/*.json ("filter": "my_filters:<fn>"). Rule-based: no data_flops."""
 import ast
+import functools
 import re
 
 # --- SmolTalk: drop math conversations ---------------------------------------------------------------------
@@ -101,6 +102,18 @@ def metamath_forward_plain(doc, record):
         return False
     # "<<4*3.5=14>>" left as text (3% of the rows) would teach to write calculator calls instead of making them
     return "####" in answer and "<<" not in answer and len(answer) <= 900
+
+
+@functools.lru_cache(maxsize=1)
+def _gsm8k_train_questions():
+    from tasks.gsm8k import GSM8K # the catalog's own loader (train split)
+    task = GSM8K(subset="main", split="train")
+    return frozenset(" ".join(task.ds[i]["question"].split()) for i in range(task.num_examples()))
+
+
+def metamath_forward_new(doc, record):
+    """metamath_forward_plain without the questions that are GSM8K train problems word for word (half of the rows): RL trains on those."""
+    return metamath_forward_plain(doc, record) and " ".join(doc["messages"][0]["content"].split()) not in _gsm8k_train_questions()
 
 
 # --- SmolTalk, Python functions ---------------------------------------------------------------------------

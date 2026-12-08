@@ -139,6 +139,16 @@ Official scores, 1 seed per row. Subsets: mbpp_easy / python_math / arithmetic /
 | D | d-w8, d-w8-s1 (`p1d-w8`, loader fix) + `c1` | SFT only | 13.57 / 16.50 | 2.2 / 37.5 / 10.5 / 4.1 and 3.3 / 32.5 / 20.0 / 10.2 | 9.1 |
 | A | a2-s2000 | SFT only | 29.01 | 4.4 / 78.0 / 10.5 / 23.1 | 55.3 |
 | A | a1-s1000 | SFT only | 24.41 | 2.2 / 66.0 / 7.0 / 22.4 | 35.4 |
+| A | a2-s2000 | RL 1e7/1e7 | 31.19 | 6.6 / 71.0 / 22.0 / 25.2 | 56.4 |
+| A | a1-s1000 | RL 1e7/1e7 | 29.84 | 3.3 / 70.0 / 27.0 / 19.0 | 36.5 |
+| B | b-mm, stage 1 | SFT only | 32.03 | 7.7 / 77.0 / 6.0 / 37.4 | 77.2 |
+| B | b-mm, stage 2 | SFT only | **38.08** | 9.9 / 74.0 / 31.0 / 37.4 | 77.4 |
+| B | b-mm | RL 1e7/1e7 | 28.47 | 2.2 / 71.0 / 15.5 / 25.2 | 78.4 |
+| C | c-b128 | SFT only | 29.58 | 5.5 / 78.0 / 11.0 / 23.8 | 75.3 |
+| C | c-b128 | RL 1e7/1e7 | 29.22 | 0.0 / 77.0 / 21.5 / 18.4 | 76.3 |
+| F | f-pyfirst, stage 1 | SFT only | 21.86 | 12.1 / 72.0 / 2.0 / 1.4 | 74.6 |
+| F | f-pyfirst, stage 2 | SFT only | 33.92 | 15.4 / 66.5 / 30.0 / 23.8 | 75.1 |
+| F | f-pyfirst | RL 1e7/1e7 | **40.89** | 14.3 / 70.5 / 47.5 / 31.3 | 76.1 |
 
 - E on d14: no reward dip (math 0.72–0.80, code 0.66–0.73 throughout), and still 7 below the long RL. On d14 the dip is not what costs points;
   a shorter RL costs arithmetic (44.5 → 30.5 → 20.5 for 3e7, 1e7, 6e6). **Dropped for d14.**
@@ -148,3 +158,28 @@ Official scores, 1 seed per row. Subsets: mbpp_easy / python_math / arithmetic /
   itself works: 97% of the tokens read are trained on, against 43%, and the three sources really get equal shares. With 2 seeds this rules
   out a large gain, not a small one. Per-source val bpb (measured on document beginnings): code 0.611 → 0.587, math 0.845 → 0.877, web 1.140 → 1.187.
 - a0-ref: math reward stays at 0.62–0.80, but code reward falls from 0.73 to 0.38 at step 300 and ends at 0.45. mbpp 5.5 is partly that.
+- F: +6.9 on the reference (33.97) with the same RL, and within 1 point of the best run ever (41.54) with a third of its RL. RL starts at 0.43 reward on its
+  training problems (reference 0.73) and climbs: math 0.48 → 0.59, code 0.46 → 0.65, no dip. **Kept**: second seed and full RL.
+- B: the best score without RL so far (SFT-only runs were at most 31.6). MetaMath brings gsm8k_easy from 17 to 37, and the short calculator stage brings arithmetic
+  from 6 to 31 without losing it. RL then destroys it: it starts at 0.80–0.91 on memorised problems and falls to 0.37 (math) and 0.46 (code).
+  By the rule **dropped as is**; its SFT is the reason for G.
+- C: code reward collapses to 0.30, mbpp 0.0, 4.8 below the reference. A tie was not enough: **dropped**.
+- A: 2.8 and 4.1 below the reference, inside the noise, for 20% and 40% less of B (and with another SFT weight decay). Not dropped, not followed
+  up: F gains more. 1000–2000 steps of pretraining are worth a few points at most, so the budget is there for a larger model later.
+
+Memorisation fits all 14-layer arms: the RL collapse follows how many training problems the model can already recite (first 10 math steps:
+F 0.43, B 0.80), not the length of the run. One seed per arm, and F changes three things at once (order, repetition, `smoltalk_py`).
+
+## G. F with new MetaMath questions
+
+- Question: do B's gain on gsm8k_easy and F's RL add up, if RL does not train on questions the SFT has seen word for word?
+- Setup: F, with `metamath_new:2` in stage 1. `metamath_new` is `metamath_fwd` without the questions that equal a GSM8K train question
+  (`my_filters:metamath_forward_new`). Paraphrases of them stay, so RL may start above F's 0.43.
+- Mechanism check: first 10 RL math steps below 0.7 and no math reward bin under 0.4.
+- Decision: G replaces F if its score is at least 2 above the mean of F's two seeds; otherwise F stays.
+
+## F, confirmed
+
+- `f-pyfirst-r2`: the whole F pipeline with `NANOCHAT_SEED=1` (data order is fixed, so seeds differ by GPU nondeterminism only).
+- `f-long`: RL 3e7/3e7 from the existing `d14-333-s3000-pyfirst-st2`, against the best run's 41.54. Keep F if the mean of the two seeds at RL 1e7/1e7 stays
+  at least 3 above the reference.

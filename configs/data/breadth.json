@@ -39,6 +39,10 @@
     "smoltalk_py": {
       "registry": "smoltalk",
       "filter": "my_filters:smoltalk_python"
+    },
+    "metamath_new": {
+      "registry": "metamathqa",
+      "filter": "my_filters:metamath_forward_new"
     }
   }
 }
