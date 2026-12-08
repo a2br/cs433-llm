@@ -123,6 +123,10 @@ Submitted 2026-12-07. A: commit d9acf3f. B, C, D: 60166c3.
 | 5228641 | e-short-d20 | E | **failed** after 1 s: collided with 5228640 creating the same `.venv` (fixed in `runs/kuma.sbatch`) |
 | 5228744 / 5228745 | e-short-d20 / e-short-d20-r2 | E | RL 6e6/6e6 on `d20-333-s4000-x700m2` and `d20-333-s4000-r2-x700m2`, tags `…-r06` (commit 97c2a39) |
 | 5228743 | f-pyfirst | F | `d14-333-s3000-pyfirst`, then `-st2`, RL 1e7/1e7 from `-st2` (commit 97c2a39) |
+| 5233861 | prep-r8c | – | builds `metamath_new` (2026-12-08, commit aefd55c, as the three below) |
+| 5233863 | g-mmnew | G | `d14-333-s3000-pyfirstmm`, then `-st2`, RL 1e7/1e7 from `-st2` |
+| 5233864 | f-pyfirst-r2 | F | `d14-333-s3000-r2-pyfirst`, then `-st2`, RL 1e7/1e7 from `-st2`, `NANOCHAT_SEED=1` |
+| 5233887 | f-long | F | RL 3e7/3e7 from `d14-333-s3000-pyfirst-st2`, tag `…-st2-r3` |
 
 ## Results
 
@@ -158,23 +162,33 @@ Official scores, 1 seed per row. Subsets: mbpp_easy / python_math / arithmetic /
   itself works: 97% of the tokens read are trained on, against 43%, and the three sources really get equal shares. With 2 seeds this rules
   out a large gain, not a small one. Per-source val bpb (measured on document beginnings): code 0.611 → 0.587, math 0.845 → 0.877, web 1.140 → 1.187.
 - a0-ref: math reward stays at 0.62–0.80, but code reward falls from 0.73 to 0.38 at step 300 and ends at 0.45. mbpp 5.5 is partly that.
-- F: +6.9 on the reference (33.97) with the same RL, and within 1 point of the best run ever (41.54) with a third of its RL. RL starts at 0.43 reward on its
-  training problems (reference 0.73) and climbs: math 0.48 → 0.59, code 0.46 → 0.65, no dip. **Kept**: second seed and full RL.
+- F: +6.9 on the reference (33.97) with the same RL, and within 1 point of the best run ever (41.54) with a third of its RL. RL starts at 0.46 reward on its
+  training problems (first 10 math steps; reference 0.73) and climbs: math 0.48 → 0.59, code 0.46 → 0.66, no dip. The lead
+  is there before RL (33.92 against 27.84); RL adds about the same to both (+7.0, +6.1), so the question above is not answered by the score alone.
+  **Kept**: second seed and full RL.
 - B: the best score without RL so far (SFT-only runs were at most 31.6). MetaMath brings gsm8k_easy from 17 to 37, and the short calculator stage brings arithmetic
-  from 6 to 31 without losing it. RL then destroys it: it starts at 0.80–0.91 on memorised problems and falls to 0.37 (math) and 0.46 (code).
+  from 6 to 31 without losing it. RL then destroys it: it starts at 0.90 on memorised problems and falls to 0.37 (math) and 0.46 (code).
   By the rule **dropped as is**; its SFT is the reason for G.
 - C: code reward collapses to 0.30, mbpp 0.0, 4.8 below the reference. A tie was not enough: **dropped**.
 - A: 2.8 and 4.1 below the reference, inside the noise, for 20% and 40% less of B (and with another SFT weight decay). Not dropped, not followed
   up: F gains more. 1000–2000 steps of pretraining are worth a few points at most, so the budget is there for a larger model later.
 
-Memorisation fits all 14-layer arms: the RL collapse follows how many training problems the model can already recite (first 10 math steps:
-F 0.43, B 0.80), not the length of the run. One seed per arm, and F changes three things at once (order, repetition, `smoltalk_py`).
+RL math reward, first 10 math steps → lowest 50-step bin, all with RL 1e7/1e7:
+
+| Arm | F | A s1000 | A s2000 | C | reference | B |
+|---|---|---|---|---|---|---|
+| start | 0.46 | 0.64 | 0.68 | 0.72 | 0.73 | 0.90 |
+| lowest math bin | 0.48 | 0.49 | 0.65 | 0.20 | 0.64 | 0.37 |
+| lowest code bin | 0.46 | 0.56 | 0.57 | 0.30 | 0.40 | 0.46 |
+
+Memorisation fits F (no collapse) and B (large collapse), but not C, which starts like the reference and collapses much further. It is at most part of the
+cause. One seed per arm, and F changes three things at once (order, repetition, `smoltalk_py`).
 
 ## G. F with new MetaMath questions
 
 - Question: do B's gain on gsm8k_easy and F's RL add up, if RL does not train on questions the SFT has seen word for word?
 - Setup: F, with `metamath_new:2` in stage 1. `metamath_new` is `metamath_fwd` without the questions that equal a GSM8K train question
-  (`my_filters:metamath_forward_new`). Paraphrases of them stay, so RL may start above F's 0.43.
+  (`my_filters:metamath_forward_new`). Paraphrases of them stay, so RL may start above F's 0.46.
 - Mechanism check: first 10 RL math steps below 0.7 and no math reward bin under 0.4.
 - Decision: G replaces F if its score is at least 2 above the mean of F's two seeds; otherwise F stays.
 

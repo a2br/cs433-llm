@@ -1,6 +1,6 @@
 # Status (branch `best-model`, not merged)
 
-Updated 2026-12-07. Tag → config: `RUNS.md`. Scores ×100 on `data/val`; subsets: mbpp_easy / python_math / arithmetic / gsm8k_easy (%).
+Updated 2026-12-08. Tag → config: `RUNS.md`. Scores ×100 on `data/val`; subsets: mbpp_easy / python_math / arithmetic / gsm8k_easy (%).
 
 ## Keeping the docs up to date
 
@@ -9,7 +9,7 @@ Updated 2026-12-07. Tag → config: `RUNS.md`. Scores ×100 on `data/val`; subse
 | `STATUS.md` | current best, findings, hypotheses, running jobs, next steps |
 | `TREE.md` | every scored model under its parent (only copy of the tree) |
 | `RUNS.md` | tag → config; tables generated from the checkpoints |
-| `r<N>-*.md` | one per round: design, jobs, results, conclusions (latest: `r7-plan.md`) |
+| `r<N>-*.md` | one per round: design, jobs, results, conclusions (latest: `r8-breadth.md`) |
 
 **When submitting jobs**
 1. Round doc: job id, name, setup, what it tests, commit.
@@ -31,6 +31,8 @@ Official evaluator scores (`results/*.json`).
 - Best confirmed on 2 seeds: `d14-333` step 4000 + `x700m2` SFT + RL 3e7/3e7: **37.22 ± 2.23** (38.79, 35.64), 11.0 / 69.8 / 41.3 / 26.9, 91.7% of B.
 - Best single run: `d14-333` **step 3000** + `x1400m2` SFT (TinyGSM 700K ×2 epochs, Magicoder ×2) + same RL: **41.54** (1 seed),
   13.2 / 76.5 / 44.5 / 32.0, **78.3% of B**. Not replicated.
+- Candidate from round 8 (F): step 3000 + Python-only SFT + short calculator stage + RL **1e7/1e7**: **40.89** (1 seed), 14.3 / 70.5 / 47.5 / 31.3,
+  76.1% of B. The run above with the same short RL: 33.97.
 
 ## Research tree
 
@@ -45,6 +47,10 @@ Model lineage with scores: `TREE.md`.
 | d14 is compute-optimal for B | 164M scaling params, 14.9 tok/param (Chinchilla ≈ 20) |
 | SmolTalk stops the model from calling the calculator | no-call on arithmetic 78–90% with it, 1–30% without |
 | RL is worth ~5–6 points after the small SFT, ~4–14 after the large one; needs code RL | 22.16 → 28.10, 24.01 → 28.84; x700m2 +7–8, x1400m2 +13.7; cutting code RL: mbpp 2.2% (B), 0.4% (d8) |
+| Skill is there in Python, less so in the calculator format | best model, same problems asked as Python: arithmetic 43.5 → 92.5, gsm8k_easy 32.0 → 64.6 (`scripts/probe.py`) |
+| Python-only SFT, then a short calculator stage, beats one mixed SFT | F 33.92 → 40.89 with RL 1e7/1e7, reference 27.84 → 33.97 (1 seed each): the lead is there before RL, RL adds about the same (+7.0, +6.1) |
+| MetaMath helps gsm8k_easy, but RL then undid it | B: gsm8k_easy 17.0 → 37.4, total 38.08 after SFT, 28.47 after RL (1 seed). Suspected cause: half of its questions are copies of GSM8K ones |
+| The loader dropped the tail of long documents | ⅓ code was really ~10%; fixed with `--doc-windows 8`, no clear gain at d8 (15.04 vs 14.71 ± 1.38) |
 | Noise | full pipeline, sd over 2 seeds: 0.5 (ncsh), 1.2 (x700), 2.2 (x700m2), 5.0 (d20); SFT alone ±2, mbpp ±4 per seed |
 
 ## How the best model fails
@@ -67,7 +73,8 @@ Written for the `ncsh` model (28.47). Newer error analysis (x700m2, d20): `r7-pl
 | H3 | Stopping on arithmetic is fixed by more RL, not by SFT data | D 5e7 (step 2100): stopping 42 → 17%, but 26% of arithmetic answers skip the calculator and are gibberish (drift: no arithmetic prompts in RL). D-r3 (3e7), D-curve, D-f9 (9e7) | partly supported |
 | H4 | The best RL step is before the end (drift on arithmetic) | D-curve: flat after step 600 within ±3 noise | not supported |
 
-Later additions: inverse-question oversampling ✗ and d20 ✗ (round 7, `r7-plan.md`).
+Later additions: inverse-question oversampling ✗ and d20 ✗ (round 7, `r7-plan.md`); SFT batch 128 ✗, loader fix at d8 ✗, RL cut short ✗
+(round 8, `r8-breadth.md`).
 
 ## Next steps
 
@@ -75,11 +82,10 @@ Running: round 8, breadth (`r8-breadth.md`). None of the items below is launched
 
 | Job | Name | Tests |
 |---|---|---|
-| 5228318, 5228315 | a2-s2000, a1-s1000 | less pretraining, same SFT (RL 1e7/1e7) |
-| 5228558 | b-mm | MetaMath in stage 1, calculator GSM8K in a short stage 2 (after 5228557 prep-r8b) |
-| 5228559 | c-b128 | SFT batch 128, LR 0.5 |
-| 5228743 | f-pyfirst | Python-only SFT first, then a short calculator stage with few GSM8K epochs |
-
+| 5233861 | prep-r8c | builds `metamath_new`, MetaMath without the GSM8K train questions |
+| 5233864 | f-pyfirst-r2 | F again, second seed (RL 1e7/1e7) |
+| 5233887 | f-long | F with the full RL (3e7/3e7), against 41.54 |
+| 5233863 | g-mmnew | F with `metamath_new:2` in stage 1 (RL 1e7/1e7) |
 
 1. Replicate `x1400m2` (41.54, 1 seed) with 2 more post-training seeds, ~5 h each. Command (change the seed and `-r2` / `-r3`):
 

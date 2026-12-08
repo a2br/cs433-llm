@@ -1,6 +1,6 @@
 # Model lineage
 
-Updated 2026-12-07, after round 7. Update with every scored run; this is the only copy of the tree.
+Updated 2026-12-08, during round 8. Update with every scored run; this is the only copy of the tree.
 
 Each child starts from its parent's weights (d8, d14, d20 are separate pretraining runs). Scores ×100 on `data/val`, official
 evaluator unless marked †(completion dump); subsets: mbpp / python_math / arithmetic / gsm8k (%). `a → b` = after SFT → after RL.
@@ -18,7 +18,8 @@ d8 proxies (~8% of B, V0 SFT unless noted)
 │  ├─ codegsm SFT                                                      11.51 → 13.35 (RL 1e7) · 17.47 (RL 3e7)
 │  ├─ cgnm SFT (SmolTalk without math)                                 12.12 → 16.87 ± 1.16   3.7 / 37.0 / 17.5 /  9.3
 │  │  └─ variants: math-only RL 15.50 ✗ · cgst 16.53 ✗ · cgsh 17.12
-│  └─ no SmolTalk, SFT only (c1 = ncsh)                                c1 14.71 · c2 14.77 · c3 15.57 · c4 13.92
+│  ├─ no SmolTalk, SFT only (c1 = ncsh)                                c1 14.71 · c2 14.77 · c3 15.57 · c4 13.92
+│  └─ same data, whole documents (`--doc-windows 8`), c1 SFT only (n=2) ✗   15.04 ± 2.07   2.7 / 35.0 / 15.2 /  7.1
 └─ same data and FLOPs, other shapes, ncsh SFT (n=3)
    ├─ d12 × 448 ✓                                                      16.98 ± 1.43   1.1 / 38.7 / 20.0 /  8.2
    └─ d16 × 384                                                        15.39 ± 1.68   0.7 / 40.0 / 15.2 /  5.7
@@ -38,12 +39,22 @@ d14-333 · d14 × 896, ⅓ web/math/code, 4666 steps
 │  ├─ x700m2 SFT (+ Magicoder ×2) · 91.7% of B (n=2) ★                 30.92, 28.54 → 37.22 ± 2.23  11.0 / 69.8 / 41.3 / 26.9
 │  ├─ x700m3 SFT (+ Magicoder ×3)                                      26.73 → 37.38          8.8 / 74.5 / 39.0 / 27.2
 │  └─ x700m2inv SFT (+ inverse TinyGSM ×5) ✗                           27.72 → 29.16          3.3 / 61.5 / 26.0 / 25.9
-└─ step 3000
-   └─ x1400m2 SFT (TinyGSM 700K × 2 epochs, Magicoder ×2) · 78.3% of B ☆   27.84 → 41.54     13.2 / 76.5 / 44.5 / 32.0
+├─ step 3000
+│  ├─ x1400m2 SFT (TinyGSM 700K × 2 epochs, Magicoder ×2) · 78.3% of B ☆   27.84 → 41.54     13.2 / 76.5 / 44.5 / 32.0
+│  │  ├─ RL 1e7 (round 8 reference)                                    33.97          5.5 / 72.0 / 30.5 / 27.9
+│  │  └─ RL 6e6 ✗                                                      34.30          9.9 / 75.5 / 20.5 / 31.3
+│  ├─ x1400m2b128 SFT (batch 128), RL 1e7 ✗                            29.58 → 29.22          0.0 / 77.0 / 21.5 / 18.4
+│  ├─ x1400m2mm SFT (+ MetaMath), then calculator stage, RL 1e7 ✗      32.03 → 38.08 → 28.47  2.2 / 71.0 / 15.5 / 25.2
+│  └─ pyfirst SFT (Python only), then calculator stage, RL 1e7 · 76.1% of B   21.86 → 33.92 → 40.89  14.3 / 70.5 / 47.5 / 31.3
+├─ step 2000
+│  └─ x1400m2 SFT, RL 1e7 · 56.4% of B                                 29.01 → 31.19          6.6 / 71.0 / 22.0 / 25.2
+└─ step 1000
+   └─ x1400m2 SFT, RL 1e7 · 36.5% of B                                 24.41 → 29.84          3.3 / 70.0 / 27.0 / 19.0
 
 d20-333 · d20 × 768, same data and FLOPs as d14-333, 4470 steps
 ├─ step 4470 (end), ncsh SFT                                           26.26          6.6 / 58.5 / 25.0 / 15.0
 └─ step 4000, x700m2 SFT · 95.7% of B (n=2) ✗                          31.61, 28.42 → 35.99 ± 4.98   8.2 / 75.0 / 42.0 / 18.7
+   └─ RL 6e6 (n=2) ✗                                                   36.58 ± 6.10  11.5 / 71.0 / 44.8 / 19.0
 ```
 
-RL is 3e7 math + 3e7 code tokens on d14 and d20 unless noted.
+RL is 3e7 math + 3e7 code tokens on d14 and d20 unless noted. Three scores = after SFT stage 1 → stage 2 → RL.
