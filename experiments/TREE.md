@@ -40,12 +40,14 @@ d14-333 · d14 × 896, ⅓ web/math/code, 4666 steps
 │  ├─ x700m3 SFT (+ Magicoder ×3)                                      26.73 → 37.38          8.8 / 74.5 / 39.0 / 27.2
 │  └─ x700m2inv SFT (+ inverse TinyGSM ×5) ✗                           27.72 → 29.16          3.3 / 61.5 / 26.0 / 25.9
 ├─ step 3000
-│  ├─ x1400m2 SFT (TinyGSM 700K × 2 epochs, Magicoder ×2) · 78.3% of B ☆   27.84 → 41.54     13.2 / 76.5 / 44.5 / 32.0
+│  ├─ x1400m2 SFT (TinyGSM 700K × 2 epochs, Magicoder ×2) · 78.3% of B     27.84 → 41.54     13.2 / 76.5 / 44.5 / 32.0
 │  │  ├─ RL 1e7 (round 8 reference)                                    33.97          5.5 / 72.0 / 30.5 / 27.9
 │  │  └─ RL 6e6 ✗                                                      34.30          9.9 / 75.5 / 20.5 / 31.3
 │  ├─ x1400m2b128 SFT (batch 128), RL 1e7 ✗                            29.58 → 29.22          0.0 / 77.0 / 21.5 / 18.4
 │  ├─ x1400m2mm SFT (+ MetaMath), then calculator stage, RL 1e7 ✗      32.03 → 38.08 → 28.47  2.2 / 71.0 / 15.5 / 25.2
-│  └─ pyfirst SFT (Python only), then calculator stage, RL 1e7 · 76.1% of B   21.86 → 33.92 → 40.89  14.3 / 70.5 / 47.5 / 31.3
+│  ├─ pyfirst SFT (Python only), then calculator stage, RL 1e7 · 76.1% of B   21.86 → 33.92 → 40.89  14.3 / 70.5 / 47.5 / 31.3
+│  │  └─ RL 3e7 · 78.2% of B                                           42.88         14.3 / 65.5 / 62.5 / 29.3
+│  └─ pyfirstmm SFT (+ MetaMath without GSM8K), calculator stage, RL 1e7 · 77.1% of B ☆   32.36 → 41.72 → 45.14   5.5 / 75.5 / 63.5 / 36.1
 ├─ step 2000
 │  └─ x1400m2 SFT, RL 1e7 · 56.4% of B                                 29.01 → 31.19          6.6 / 71.0 / 22.0 / 25.2
 └─ step 1000

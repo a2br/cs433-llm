@@ -116,6 +116,8 @@ Generated 2026-12-08 by `tools/kuma-runs` (local copy only; the team folder's co
 | `d14-333-s2000-x1400m2` | `d14-333` (2000) | 779 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:2,magicoder:2` | 0.8 | 5228318 | 55.3 |  |
 | `d14-333-s3000-pyfirst` | `d14-333` (3000) | 746 | `tinygsm_xl:2,magicoder:1,smoltalk_py:1` | 0.8 | 5228743 | 74.6 |  |
 | `d14-333-s3000-pyfirst-st2` | `d14-333-s3000-pyfirst` (3000) | 102 | `gsm8k:3,gsm8k_short:2,mbpp:4,tinygsm_xl:0.05` | 0.3 | 5228743 | 75.1 |  |
+| `d14-333-s3000-pyfirstmm` | `d14-333` (3000) | 793 | `tinygsm_xl:2,magicoder:1,smoltalk_py:1,metamath_new:2` | 0.8 | 5233863 | 75.5 |  |
+| `d14-333-s3000-pyfirstmm-st2` | `d14-333-s3000-pyfirstmm` (3000) | 102 | `gsm8k:3,gsm8k_short:2,mbpp:4,tinygsm_xl:0.05` | 0.3 | 5233863 | 76.0 |  |
 | `d14-333-s3000-x1400m2` | `d14-333` (3000) | 779 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:2,magicoder:2` | 0.8 | 5211530 | 75.3 |  |
 | `d14-333-s3000-x1400m2b128` | `d14-333` (3000) | 3115 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:2,magicoder:2` | 0.5 | 5228559 | 75.3 |  |
 | `d14-333-s3000-x1400m2mm` | `d14-333` (3000) | 878 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:2,magicoder:2,metamath_fwd:2` | 0.8 | 5228558 | 77.2 |  |
@@ -216,6 +218,8 @@ Generated 2026-12-08 by `tools/kuma-runs` (local copy only; the team folder's co
 | `d14-333-s1000-x1400m2-r1` | `d14-333-s1000-x1400m2` | 424 | 1.0e7 / 1.0e7 | 5228315 | 36.5 |  |
 | `d14-333-s2000-x1400m2-r1` | `d14-333-s2000-x1400m2` | 423 | 1.0e7 / 1.0e7 | 5228318 | 56.4 |  |
 | `d14-333-s3000-pyfirst-st2-r1` | `d14-333-s3000-pyfirst-st2` | 423 | 1.0e7 / 1.0e7 | 5228743 | 76.1 |  |
+| `d14-333-s3000-pyfirst-st2-r3` | `d14-333-s3000-pyfirst-st2` | 1395 | 3.0e7 / 3.0e7 | 5233887 | 78.2 |  |
+| `d14-333-s3000-pyfirstmm-st2-r1` | `d14-333-s3000-pyfirstmm-st2` | 420 | 1.0e7 / 1.0e7 | 5233863 | 77.1 |  |
 | `d14-333-s3000-x1400m2` | `d14-333-s3000-x1400m2` | 1331 | 3.0e7 / 3.0e7 | 5211530 | 78.3 |  |
 | `d14-333-s3000-x1400m2-avg4` | `d14-333-s3000-x1400m2` | 1300 | 2.9e7 / 2.9e7 | 5211530 | 78.2 |  |
 | `d14-333-s3000-x1400m2-avg9` | `d14-333-s3000-x1400m2` | 1300 | 2.9e7 / 2.9e7 | 5211530 | 78.2 |  |

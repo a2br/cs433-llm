@@ -125,8 +125,10 @@ Submitted 2026-12-07. A: commit d9acf3f. B, C, D: 60166c3.
 | 5228743 | f-pyfirst | F | `d14-333-s3000-pyfirst`, then `-st2`, RL 1e7/1e7 from `-st2` (commit 97c2a39) |
 | 5233861 | prep-r8c | – | builds `metamath_new` (2026-12-08, commit aefd55c, as the three below) |
 | 5233863 | g-mmnew | G | `d14-333-s3000-pyfirstmm`, then `-st2`, RL 1e7/1e7 from `-st2` |
-| 5233864 | f-pyfirst-r2 | F | `d14-333-s3000-r2-pyfirst`, then `-st2`, RL 1e7/1e7 from `-st2`, `NANOCHAT_SEED=1` |
+| 5233864 | f-pyfirst-r2 | F | **failed** after 2.5 min, before training: wandb login timed out |
 | 5233887 | f-long | F | RL 3e7/3e7 from `d14-333-s3000-pyfirst-st2`, tag `…-st2-r3` |
+| 5236082 | f-pyfirst-r2 | F | resubmitted with `WANDB_INIT_TIMEOUT=600` (commit 7669cf0): `d14-333-s3000-r2-pyfirst`, `-st2`, RL 1e7/1e7, `NANOCHAT_SEED=1` |
+| 5236083 | g-mmnew-r2 | G | second seed of G (same commit and timeout): `d14-333-s3000-r2-pyfirstmm`, `-st2`, RL 1e7/1e7, `NANOCHAT_SEED=1` |
 
 ## Results
 
@@ -152,7 +154,11 @@ Official scores, 1 seed per row. Subsets: mbpp_easy / python_math / arithmetic /
 | C | c-b128 | RL 1e7/1e7 | 29.22 | 0.0 / 77.0 / 21.5 / 18.4 | 76.3 |
 | F | f-pyfirst, stage 1 | SFT only | 21.86 | 12.1 / 72.0 / 2.0 / 1.4 | 74.6 |
 | F | f-pyfirst, stage 2 | SFT only | 33.92 | 15.4 / 66.5 / 30.0 / 23.8 | 75.1 |
-| F | f-pyfirst | RL 1e7/1e7 | **40.89** | 14.3 / 70.5 / 47.5 / 31.3 | 76.1 |
+| F | f-pyfirst | RL 1e7/1e7 | 40.89 | 14.3 / 70.5 / 47.5 / 31.3 | 76.1 |
+| F | f-long, same SFT | RL 3e7/3e7 | 42.88 | 14.3 / 65.5 / 62.5 / 29.3 | 78.2 |
+| G | g-mmnew, stage 1 | SFT only | 32.36 | 14.3 / 76.5 / 6.0 / 32.7 | 75.5 |
+| G | g-mmnew, stage 2 | SFT only | 41.72 | 7.7 / 73.5 / 51.0 / 34.7 | 76.0 |
+| G | g-mmnew | RL 1e7/1e7 | **45.14** | 5.5 / 75.5 / 63.5 / 36.1 | 77.1 |
 
 - E on d14: no reward dip (math 0.72–0.80, code 0.66–0.73 throughout), and still 7 below the long RL. On d14 the dip is not what costs points;
   a shorter RL costs arithmetic (44.5 → 30.5 → 20.5 for 3e7, 1e7, 6e6). **Dropped for d14.**
@@ -169,6 +175,11 @@ Official scores, 1 seed per row. Subsets: mbpp_easy / python_math / arithmetic /
 - B: the best score without RL so far (SFT-only runs were at most 31.6). MetaMath brings gsm8k_easy from 17 to 37, and the short calculator stage brings arithmetic
   from 6 to 31 without losing it. RL then destroys it: it starts at 0.90 on memorised problems and falls to 0.37 (math) and 0.46 (code).
   By the rule **dropped as is**; its SFT is the reason for G.
+- f-long: +2.0 on the short RL and +1.3 on the best earlier run (41.54), both inside the noise. The gain is arithmetic (47.5 → 62.5); python_math loses 5. Its math reward
+  falls to 0.01 around steps 650–850 and only recovers to 0.34: F does collapse, later than the others.
+- G: the best score so far, and the best without RL (41.72 after stage 2). +11.2 on the reference, +4.3 on F (one seed each). Mechanism check passed: first 10 math
+  steps 0.58, lowest math bin 0.62, no dip in code (0.46 → 0.63). mbpp drops in stage 2 and again in RL (14.3 → 7.7 → 5.5, of 91 problems).
+  By the general rule (5 above the reference) **kept for a second seed**; G against F waits for F's second seed.
 - C: code reward collapses to 0.30, mbpp 0.0, 4.8 below the reference. A tie was not enough: **dropped**.
 - A: 2.8 and 4.1 below the reference, inside the noise, for 20% and 40% less of B (and with another SFT weight decay). Not dropped, not followed
   up: F gains more. 1000–2000 steps of pretraining are worth a few points at most, so the budget is there for a larger model later.
@@ -181,8 +192,8 @@ RL math reward, first 10 math steps → lowest 50-step bin, all with RL 1e7/1e7:
 | lowest math bin | 0.48 | 0.49 | 0.65 | 0.20 | 0.64 | 0.37 |
 | lowest code bin | 0.46 | 0.56 | 0.57 | 0.30 | 0.40 | 0.46 |
 
-Memorisation fits F (no collapse) and B (large collapse), but not C, which starts like the reference and collapses much further. It is at most part of the
-cause. One seed per arm, and F changes three things at once (order, repetition, `smoltalk_py`).
+Memorisation fits F (no collapse within 1e7) and B (large collapse), but not C, which starts like the reference and collapses much further, nor `f-long`, which starts at
+0.45 and collapses after step 500. It is at most part of the cause. One seed per arm, and F changes three things at once (order, repetition, `smoltalk_py`).
 
 ## G. F with new MetaMath questions
 
