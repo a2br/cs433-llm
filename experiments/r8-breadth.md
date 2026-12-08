@@ -160,6 +160,13 @@ Official scores, 1 seed per row. Subsets: mbpp_easy / python_math / arithmetic /
 | G | g-mmnew, stage 1 | SFT only | 32.36 | 14.3 / 76.5 / 6.0 / 32.7 | 75.5 |
 | G | g-mmnew, stage 2 | SFT only | 41.72 | 7.7 / 73.5 / 51.0 / 34.7 | 76.0 |
 | G | g-mmnew | RL 1e7/1e7 | **45.14** | 5.5 / 75.5 / 63.5 / 36.1 | 77.1 |
+| F | f-pyfirst-r2 (seed 1), stage 1 / stage 2 | SFT only | 24.22 / 33.22 | 14.3 / 76.5 / 2.0 / 4.1 and 6.6 / 69.5 / 35.0 / 21.8 | 74.6 / 75.1 |
+| F | f-pyfirst-r2 (seed 1) | RL 1e7/1e7 | 41.82 | 8.8 / 72.5 / 44.5 / 41.5 | 76.1 |
+| G | g-mmnew-r2 (seed 1), stage 1 / stage 2 | SFT only | 32.77 / 41.15 | 15.4 / 74.5 / 6.5 / 34.7 and 7.7 / 71.5 / 48.0 / 37.4 | 75.5 / 76.0 |
+| G | g-mmnew-r2 (seed 1) | RL 1e7/1e7 | **47.67** | 12.1 / 80.0 / 60.5 / 38.1 | 77.1 |
+| G | g-long, seed 42 SFT | RL 3e7/3e7 | 23.04 | 11.0 / 60.5 / 12.5 / 8.2 | 79.3 |
+| F | mean of 2 seeds | RL 1e7/1e7 | 41.36 ± 0.66 | 11.5 / 71.5 / 46.0 / 36.4 | 76.1 |
+| **G** | **mean of 2 seeds** | RL 1e7/1e7 | **46.41 ± 1.79** | 8.8 / 77.8 / 62.0 / 37.1 | 77.1 |
 
 - E on d14: no reward dip (math 0.72–0.80, code 0.66–0.73 throughout), and still 7 below the long RL. On d14 the dip is not what costs points;
   a shorter RL costs arithmetic (44.5 → 30.5 → 20.5 for 3e7, 1e7, 6e6). **Dropped for d14.**
@@ -180,7 +187,11 @@ Official scores, 1 seed per row. Subsets: mbpp_easy / python_math / arithmetic /
   falls to 0.01 around steps 650–850 and only recovers to 0.34: F does collapse, later than the others.
 - G: the best score so far, and the best without RL (41.72 after stage 2). +11.2 on the reference, +4.3 on F (one seed each). Mechanism check passed: first 10 math
   steps 0.58, lowest math bin 0.62, no dip in code (0.46 → 0.63). mbpp drops in stage 2 and again in RL (14.3 → 7.7 → 5.5, of 91 problems).
-  By the general rule (5 above the reference) **kept for a second seed**; G against F waits for F's second seed.
+  By the general rule (5 above the reference) **kept for a second seed**.
+- Second seeds: F is 7.4 above the reference on average (the rule was 3), and G is 5.0 above F (the rule was 2), with both G seeds above both F seeds.
+  **G replaces F.** Both G seeds pass the mechanism check (first 10 math steps 0.58, lowest math bin 0.62 and 0.63).
+- g-long: **RL 3e7/3e7 dropped for G.** Math reward falls from 0.72 (step 350) to 0.02 (step 650) and never recovers; code 0.68 → 0.17 → 0.42. The score
+  loses 22 points on the short RL. The 1e7 budget ends (LR at 0) at step ~420, just before this run starts to fall, so do not lengthen it.
 - C: code reward collapses to 0.30, mbpp 0.0, 4.8 below the reference. A tie was not enough: **dropped**.
 - A: 2.8 and 4.1 below the reference, inside the noise, for 20% and 40% less of B (and with another SFT weight decay). Not dropped, not followed
   up: F gains more. 1000–2000 steps of pretraining are worth a few points at most, so the budget is there for a larger model later.
