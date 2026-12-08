@@ -129,6 +129,7 @@ Submitted 2026-12-07. A: commit d9acf3f. B, C, D: 60166c3.
 | 5233887 | f-long | F | RL 3e7/3e7 from `d14-333-s3000-pyfirst-st2`, tag `…-st2-r3` |
 | 5236082 | f-pyfirst-r2 | F | resubmitted with `WANDB_INIT_TIMEOUT=600` (commit 7669cf0): `d14-333-s3000-r2-pyfirst`, `-st2`, RL 1e7/1e7, `NANOCHAT_SEED=1` |
 | 5236083 | g-mmnew-r2 | G | second seed of G (same commit and timeout): `d14-333-s3000-r2-pyfirstmm`, `-st2`, RL 1e7/1e7, `NANOCHAT_SEED=1` |
+| 5236114 | g-long | G | RL 3e7/3e7 from `d14-333-s3000-pyfirstmm-st2`, tag `…-st2-r3` (commit e788ced): does the longer RL add to 45.14? |
 
 ## Results
 

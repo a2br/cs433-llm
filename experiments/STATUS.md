@@ -86,6 +86,7 @@ Running: round 8, breadth (`r8-breadth.md`). None of the items below is launched
 |---|---|---|
 | 5236082 | f-pyfirst-r2 | F again, second seed (RL 1e7/1e7) |
 | 5236083 | g-mmnew-r2 | G again, second seed (RL 1e7/1e7) |
+| 5236114 | g-long | G with the full RL (3e7/3e7), against 45.14 |
 
 1. Replicate `x1400m2` (41.54, 1 seed) with 2 more post-training seeds, ~5 h each. Command (change the seed and `-r2` / `-r3`):
 
