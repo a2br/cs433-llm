@@ -1,6 +1,6 @@
 # Model lineage
 
-Updated 2026-12-08, after round 8. Update with every scored run; this is the only copy of the tree.
+Updated 2026-12-09, round 9 in progress. Update with every scored run; this is the only copy of the tree.
 
 Each child starts from its parent's weights (d8, d14, d20 are separate pretraining runs). Scores ×100 on `data/val`, official
 evaluator unless marked †(completion dump); subsets: mbpp / python_math / arithmetic / gsm8k (%). `a → b` = after SFT → after RL.
@@ -47,8 +47,11 @@ d14-333 · d14 × 896, ⅓ web/math/code, 4666 steps
 │  ├─ x1400m2mm SFT (+ MetaMath), then calculator stage, RL 1e7 ✗      32.03 → 38.08 → 28.47  2.2 / 71.0 / 15.5 / 25.2
 │  ├─ pyfirst SFT (Python only), then calculator stage, RL 1e7 · 76.1% of B (n=2)   23.04 → 33.57 → 41.36 ± 0.66  11.5 / 71.5 / 46.0 / 36.4
 │  │  └─ RL 3e7 (first seed) · 78.2% of B                              42.88         14.3 / 65.5 / 62.5 / 29.3
-│  └─ pyfirstmm SFT (+ MetaMath without GSM8K), calculator stage, RL 1e7 · 77.1% of B (n=2) ★ ☆   32.56 → 41.44 → 46.41 ± 1.79 (best 47.67)   8.8 / 77.8 / 62.0 / 37.1
-│     └─ RL 3e7 (first seed) ✗                                         23.04         11.0 / 60.5 / 12.5 /  8.2
+│  ├─ pyfirstmm SFT (+ MetaMath without GSM8K), calculator stage, RL 1e7 · 77.1% of B (n=2) ★ ☆   32.56 → 41.44 → 46.41 ± 1.79 (best 47.67)   8.8 / 77.8 / 62.0 / 37.1
+│  │  ├─ RL 3e7 (first seed) ✗                                         23.04         11.0 / 60.5 / 12.5 /  8.2
+│  │  └─ stage 2 + Magicoder, SmolTalk-Python (st2c), RL 1e7 (first seed) · 77.2% of B   39.54 → 45.75   16.5 / 70.0 / 55.0 / 41.5
+│  ├─ pyfirstmm6 SFT (MetaMath ×3), calculator stage, RL 1e7 · 79.1% of B ✗   30.92 → 38.36 → 42.06   17.6 / 74.0 / 44.0 / 32.7
+│  └─ pyfirstmmb SFT (+ MetaMath backward questions), calculator stage, RL 1e7 · 78.0% of B ✗   39.09 → 38.99 → 47.28   12.1 / 69.0 / 64.5 / 43.5
 ├─ step 2000
 │  └─ x1400m2 SFT, RL 1e7 · 56.4% of B                                 29.01 → 31.19          6.6 / 71.0 / 22.0 / 25.2
 └─ step 1000

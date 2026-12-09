@@ -50,9 +50,10 @@ Model lineage with scores: `TREE.md`.
 | Skill is there in Python, less so in the calculator format | best model, same problems asked as Python: arithmetic 43.5 → 92.5, gsm8k_easy 32.0 → 64.6 (`scripts/probe.py`) |
 | Python-only SFT, then a short calculator stage, beats one mixed SFT | F 33.57 → 41.36 with RL 1e7/1e7 (2 seeds), reference 27.84 → 33.97 (1 seed): the lead is there before RL, RL adds about the same (+7.8, +6.1) |
 | MetaMath helps the math subsets, if the GSM8K copies are removed | with copies (B): 38.08 after SFT, 28.47 after RL; without, on the F recipe (G): 41.44 → 46.41 (2 seeds; F 33.57 → 41.36). B and G also differ in the rest of the SFT |
+| More MetaMath, or MetaMath backward questions, do not fix inverse python_math | round 9, 1 run each: `metamath_new:6` 28 of 46 but 42.06; `metamath_bwd` 23 of 46 (G 18, 22), 47.28 from gsm8k_easy 43.5 |
 | Long RL can destroy a good SFT model | G with RL 3e7/3e7: 23.04, math reward 0.72 → 0.02 and no recovery; with 1e7/1e7: 46.41. F: 42.88 with 3e7 against 40.89 (1 seed each) |
 | The loader dropped the tail of long documents | ⅓ code was really ~10%; fixed with `--doc-windows 8`, no clear gain at d8 (15.04 vs 14.71 ± 1.38) |
-| Noise | full pipeline, sd over 2 seeds: 0.5 (ncsh), 1.2 (x700), 2.2 (x700m2), 5.0 (d20); SFT alone ±2, mbpp ±4 per seed |
+| Noise | post-training repeated (`-r2-`), sd over 2 runs: 0.5 (ncsh), 1.2 (x700), 2.2 (x700m2), 5.0 (d20), 1.8 (G); SFT alone ±2, mbpp ±4 per run. The repeats share data order and RL problems (`NANOCHAT_SEED` only sets the init): this is GPU nondeterminism alone |
 
 ## How the best model fails
 
@@ -79,14 +80,14 @@ Later additions: inverse-question oversampling ✗ and d20 ✗ (round 7, `r7-pla
 
 ## Next steps
 
-Running: round 9 (`r9-explore.md`), four arms around G, submitted 2026-12-09.
+Running: round 9 (`r9-explore.md`), arms around G, submitted 2026-12-09.
 
 | Job | Name | Arm |
 |---|---|---|
 | 5250017 → 5250018 | d16-pt → d16-g | H5: d16, 1.2B tokens, then G's post-training |
-| 5250019 | h1-mm6 | H1: `metamath_new:6` |
-| 5250020 | h2-st2c | H2: stage 2 with some Python data |
-| 5250021 | h4-mmb | H4: `metamath_bwd:1` added |
+| H2SEED | h2-st2c-r2 | H2 repeated from G's second stage 1 (seed 42: 45.75, check passed) |
+
+Done: H1 42.06 and H4 47.28 dropped by the rules; H2 45.75 (G on the same stage 1: 45.14). Details in `r9-explore.md`.
 
 The items below are not launched or decided.
 

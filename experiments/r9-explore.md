@@ -64,3 +64,36 @@ Submitted 2026-12-09, commit 53895c2. Every arm ends with RL 1e7/1e7 and `PROBE=
 | 5250019 | h1-mm6 | H1 | `d14-333-s3000-pyfirstmm6`, then `-st2`, RL |
 | 5250020 | h2-st2c | H2 | `-st2c` from `d14-333-s3000-pyfirstmm`, RL |
 | 5250021 | h4-mmb | H4 | `d14-333-s3000-pyfirstmmb`, then `-st2`, RL |
+
+## Results: H1, H2, H4
+
+Official scores, seed 42; three scores = after SFT stage 1 → stage 2 → RL. Subsets: mbpp_easy / python_math / arithmetic / gsm8k_easy, after RL.
+
+| Arm | Score | Subsets | % of B |
+|---|---|---|---|
+| G seed 42 (reference) | 32.36 → 41.72 → 45.14 | 5.5 / 75.5 / 63.5 / 36.1 | 77.1 |
+| H1 `metamath_new:6` | 30.92 → 38.36 → 42.06 | 17.6 / 74.0 / 44.0 / 32.7 | 79.1 |
+| H2 stage 2 + Python data | (G's) → 39.54 → 45.75 | 16.5 / 70.0 / 55.0 / 41.5 | 77.2 |
+| H4 + `metamath_bwd:1` | 39.09 → 38.99 → 47.28 | 12.1 / 69.0 / 64.5 / 43.5 | 78.0 |
+
+| Arm | Validity: first 10 math steps, lowest bin | Own check | Inverse right (of 46) | Probe, 8 samples at T=1 | Rule |
+|---|---|---|---|---|---|
+| G seeds 42 / 1 | 0.58, 0.62 | – | 18 / 22 | 42.36 / 41.29 | – |
+| H1 | 0.60, 0.64 | gsm8k_easy 32.7 < 42 ✗ | 28 | 38.72 | dropped |
+| H2 | 0.57, 0.63 | mbpp after stage 2 12.1 ≥ 12 ✓ (11 of 91) | 19 | 39.63 | second seed |
+| H4 | 0.63, 0.65 | 23 < 28 ✗ | 23 | 44.30 | dropped (47.28 < 47.7) |
+
+Inverse counts are from the completion dumps (`tools/dump_summary.py`); the probe is a diagnostic, not a rule. Three independent readings of the rules
+gave the same calls.
+
+- H1: more MetaMath helps the inverse questions (28 of 46) but not gsm8k_easy, and the calculator stage teaches far less arithmetic
+  (23.5 after stage 2, G 51.0 / 48.0; 44.0 after RL). Answer to its question: no.
+- H2: stage 2 keeps mbpp (12.1 against 7.7; 16.5 after RL against 5.5) and gsm8k_easy rises, but arithmetic (−8.5) and python_math (−5.5)
+  fall: +0.61 over G seed 42 on the same stage 1. The check passes by one problem.
+- H4: backward questions do not fix inverse python_math (23 of 46), and the other python_math questions fall (114 of 154, G 132 / 135).
+  The gain is elsewhere: gsm8k_easy 43.5, the best so far, already 45.6 after stage 1 (G 32.7); stage 1 scores 39.09 (G 32.36). Its probe
+  score is the only one of the round above both G seeds. Dropped by the rules.
+- All three H arms lost python_math during RL (−6.0, −3.5, −0.5) while both G runs gained (+2.0, +8.5); same code and data (checked from 7669cf0).
+- Seeds: `NANOCHAT_SEED` only sets the weight init, which a run loading a checkpoint never uses. SFT order is fixed (`random.Random(42)`),
+  RL problems and rollouts are seeded per problem. Every post-training "second seed" so far, G's included, is the same run again, apart from
+  GPU nondeterminism: G's 45.14 / 47.67 is that spread.

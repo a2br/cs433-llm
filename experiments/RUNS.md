@@ -28,7 +28,7 @@ experiment docs and `STATUS.md`.
 |---|---|
 | `-s1`, `-s2` right after the base | pretraining seed (`NANOCHAT_SEED`); none = 42. Same data order |
 | `-s4000`, `-s3000`, `-s2000`, `-s1000` | SFT started from that base step instead of the last one |
-| `-r2-` before the SFT variant | post-training repeat with `NANOCHAT_SEED=1` (SFT and RL) |
+| `-r2-` before the SFT variant | post-training repeat with `NANOCHAT_SEED=1`, which changes nothing once a checkpoint is loaded: same data order and RL problems, differs by GPU nondeterminism only |
 | SFT tag equal to the base tag | readout SFT with the V0 recipe, run inside the pretraining job |
 
 Careful: `-r2-` before the variant is a seed, while `-r1` / `-r3` after the variant are RL token budgets.
@@ -48,6 +48,8 @@ Careful: `-r2-` before the variant is a seed, while `-r1` / `-r3` after the vari
 | `x1400m2mm`, `x1400m2b128` | `x1400m2` + MetaMath forward questions; `x1400m2` with batch 128, LR 0.5 | `r8-breadth.md` |
 | `pyfirst`, `pyfirstmm` | Python data only, no GSM8K or MBPP; plus MetaMath without GSM8K questions (`metamath_new`) | `r8-breadth.md` |
 | `-st2` after a variant | short second SFT on GSM8K and MBPP, started from that variant | `r8-breadth.md` |
+| `pyfirstmm6`, `pyfirstmmb` | `pyfirstmm` with `metamath_new:6`; plus MetaMath backward questions (`metamath_bwd:1`) | `r9-explore.md` |
+| `-st2c` after a variant | `-st2` plus `magicoder:0.1,smoltalk_py:0.1` | `r9-explore.md` |
 
 **RL suffixes** (exact tokens in the RL table):
 
@@ -62,7 +64,7 @@ Careful: `-r2-` before the variant is a seed, while `-r1` / `-r3` after the vari
 
 **Data sources** named in mixtures are built by `runs/prep_data.sh` from `configs/data/`: `pt_mix.json` (fineweb,
 finemath, codeparrot; gsm8k, mbpp, tinygsm, smoltalk), `post_sft.json` (+ tinygsm_l, metamathqa, magicoder), `best.json`
-(+ codeparrot_all, codeparrot_fn, tinygsm_xl, smoltalk_nm, smoltalk_st, gsm8k_short, gsm8k_1c, tinygsm_inv), `breadth.json` (+ metamath_fwd, metamath_new, smoltalk_py); filters in `my_filters.py`.
+(+ codeparrot_all, codeparrot_fn, tinygsm_xl, smoltalk_nm, smoltalk_st, gsm8k_short, gsm8k_1c, tinygsm_inv), `breadth.json` (+ metamath_fwd, metamath_new, smoltalk_py, metamath_bwd, metamath_neg); filters in `my_filters.py`.
 The tokenizer is the same for every tag (vocab 32768, `$NANOCHAT_BASE_DIR/tokenizer`, team copy in `tokenizer/`).
 
 ## All tags
@@ -73,13 +75,14 @@ the cumulative training FLOPs of the lineage (B = 3e18). Shared = a copy is in t
 
 <!-- generated -->
 
-Generated 2026-12-08 by `tools/kuma-runs` (local copy only; the team folder's copy is from 2026-12-03).
+Generated 2026-12-09 by `tools/kuma-runs` (local copy only; the team folder's copy is from 2026-12-03). `d16-w8` was still training (step 1000 of 2288).
 
 ### Base (pretraining)
 
 | Tag | Layers × width (heads × dim) | Steps × batch | Tokens | Mixture | val bpb | % of B | Shared |
 |---|---|---|---|---|---|---|---|
 | `d14-333` | 14 × 896 (7 × 128) | 4666 × 512 | 2.45B | `d14_web_math_code_33_33_33.json` | 0.878 | 92.9 | yes |
+| `d16-w8` | 16 × 1024 (8 × 128) | 1000 × 512 | 0.52B | `d14_web_math_code_33_33_33.json` | 1.045 | 28.1 |  |
 | `d20-333` | 20 × 768 (12 × 64) | 4470 × 512 | 2.34B | `d14_web_math_code_33_33_33.json` | 0.876 | 92.9 |  |
 | `p1a-web` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `baseline.json` | 1.094 | 8.4 |  |
 | `p1b-wmc` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `p1_web_math_code_35_35_30.json` | 1.019 | 8.4 |  |
@@ -118,6 +121,11 @@ Generated 2026-12-08 by `tools/kuma-runs` (local copy only; the team folder's co
 | `d14-333-s3000-pyfirst-st2` | `d14-333-s3000-pyfirst` (3000) | 102 | `gsm8k:3,gsm8k_short:2,mbpp:4,tinygsm_xl:0.05` | 0.3 | 5228743 | 75.1 |  |
 | `d14-333-s3000-pyfirstmm` | `d14-333` (3000) | 793 | `tinygsm_xl:2,magicoder:1,smoltalk_py:1,metamath_new:2` | 0.8 | 5233863 | 75.5 |  |
 | `d14-333-s3000-pyfirstmm-st2` | `d14-333-s3000-pyfirstmm` (3000) | 102 | `gsm8k:3,gsm8k_short:2,mbpp:4,tinygsm_xl:0.05` | 0.3 | 5233863 | 76.0 |  |
+| `d14-333-s3000-pyfirstmm-st2c` | `d14-333-s3000-pyfirstmm` (3000) | 136 | `gsm8k:3,gsm8k_short:2,mbpp:4,tinygsm_xl:0.05,magicoder:0.1,smoltalk_py:0.1` | 0.3 | 5250020 | 76.2 |  |
+| `d14-333-s3000-pyfirstmm6` | `d14-333` (3000) | 894 | `tinygsm_xl:2,magicoder:1,smoltalk_py:1,metamath_new:6` | 0.8 | 5250019 | 77.5 |  |
+| `d14-333-s3000-pyfirstmm6-st2` | `d14-333-s3000-pyfirstmm6` (3000) | 102 | `gsm8k:3,gsm8k_short:2,mbpp:4,tinygsm_xl:0.05` | 0.3 | 5250019 | 78.1 |  |
+| `d14-333-s3000-pyfirstmmb` | `d14-333` (3000) | 840 | `tinygsm_xl:2,magicoder:1,smoltalk_py:1,metamath_new:2,metamath_bwd:1` | 0.8 | 5250021 | 76.5 |  |
+| `d14-333-s3000-pyfirstmmb-st2` | `d14-333-s3000-pyfirstmmb` (3000) | 102 | `gsm8k:3,gsm8k_short:2,mbpp:4,tinygsm_xl:0.05` | 0.3 | 5250021 | 77.0 |  |
 | `d14-333-s3000-r2-pyfirst` | `d14-333` (3000) | 746 | `tinygsm_xl:2,magicoder:1,smoltalk_py:1` | 0.8 | 5236082 | 74.6 |  |
 | `d14-333-s3000-r2-pyfirst-st2` | `d14-333-s3000-r2-pyfirst` (3000) | 102 | `gsm8k:3,gsm8k_short:2,mbpp:4,tinygsm_xl:0.05` | 0.3 | 5236082 | 75.1 |  |
 | `d14-333-s3000-r2-pyfirstmm` | `d14-333` (3000) | 793 | `tinygsm_xl:2,magicoder:1,smoltalk_py:1,metamath_new:2` | 0.8 | 5236083 | 75.5 |  |
@@ -225,6 +233,9 @@ Generated 2026-12-08 by `tools/kuma-runs` (local copy only; the team folder's co
 | `d14-333-s3000-pyfirst-st2-r3` | `d14-333-s3000-pyfirst-st2` | 1395 | 3.0e7 / 3.0e7 | 5233887 | 78.2 |  |
 | `d14-333-s3000-pyfirstmm-st2-r1` | `d14-333-s3000-pyfirstmm-st2` | 420 | 1.0e7 / 1.0e7 | 5233863 | 77.1 |  |
 | `d14-333-s3000-pyfirstmm-st2-r3` | `d14-333-s3000-pyfirstmm-st2` | 1467 | 3.0e7 / 3.0e7 | 5236114 | 79.3 |  |
+| `d14-333-s3000-pyfirstmm-st2c-r1` | `d14-333-s3000-pyfirstmm-st2c` | 421 | 1.0e7 / 1.0e7 | 5250020 | 77.2 |  |
+| `d14-333-s3000-pyfirstmm6-st2-r1` | `d14-333-s3000-pyfirstmm6-st2` | 419 | 1.0e7 / 1.0e7 | 5250019 | 79.1 |  |
+| `d14-333-s3000-pyfirstmmb-st2-r1` | `d14-333-s3000-pyfirstmmb-st2` | 420 | 1.0e7 / 1.0e7 | 5250021 | 78.0 |  |
 | `d14-333-s3000-r2-pyfirst-st2-r1` | `d14-333-s3000-r2-pyfirst-st2` | 422 | 1.0e7 / 1.0e7 | 5236082 | 76.1 |  |
 | `d14-333-s3000-r2-pyfirstmm-st2-r1` | `d14-333-s3000-r2-pyfirstmm-st2` | 419 | 1.0e7 / 1.0e7 | 5236083 | 77.1 |  |
 | `d14-333-s3000-x1400m2` | `d14-333-s3000-x1400m2` | 1331 | 3.0e7 / 3.0e7 | 5211530 | 78.3 |  |
