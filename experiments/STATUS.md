@@ -1,6 +1,6 @@
 # Status (branch `best-model`, not merged)
 
-Updated 2026-12-08. Tag → config: `RUNS.md`. Scores ×100 on `data/val`; subsets: mbpp_easy / python_math / arithmetic / gsm8k_easy (%).
+Updated 2026-12-09. Tag → config: `RUNS.md`. Scores ×100 on `data/val`; subsets: mbpp_easy / python_math / arithmetic / gsm8k_easy (%).
 
 ## Keeping the docs up to date
 
@@ -9,7 +9,7 @@ Updated 2026-12-08. Tag → config: `RUNS.md`. Scores ×100 on `data/val`; subse
 | `STATUS.md` | current best, findings, hypotheses, running jobs, next steps |
 | `TREE.md` | every scored model under its parent (only copy of the tree) |
 | `RUNS.md` | tag → config; tables generated from the checkpoints |
-| `r<N>-*.md` | one per round: design, jobs, results, conclusions (latest: `r8-breadth.md`) |
+| `r<N>-*.md` | one per round: design, jobs, results, conclusions (latest: `r9-explore.md`) |
 
 **When submitting jobs**
 1. Round doc: job id, name, setup, what it tests, commit.
@@ -79,9 +79,18 @@ Later additions: inverse-question oversampling ✗ and d20 ✗ (round 7, `r7-pla
 
 ## Next steps
 
-Nothing is running. Round 8 (`r8-breadth.md`) is finished; none of the items below is launched or decided.
+Running: round 9 (`r9-explore.md`), four arms around G, submitted 2026-12-09.
 
-1. Freeze the recipe on G with RL 1e7/1e7 (planned for Dec 8–9).
+| Job | Name | Arm |
+|---|---|---|
+| 5250017 → 5250018 | d16-pt → d16-g | H5: d16, 1.2B tokens, then G's post-training |
+| 5250019 | h1-mm6 | H1: `metamath_new:6` |
+| 5250020 | h2-st2c | H2: stage 2 with some Python data |
+| 5250021 | h4-mmb | H4: `metamath_bwd:1` added |
+
+The items below are not launched or decided.
+
+1. Freeze the recipe after round 9 (~Dec 11): G, or what replaces it under the round 9 rules.
 2. Rebuild it from scratch with another seed, pretraining included (the two seeds share one pretraining run), through one runner: the base stops at step 3000 of a
    4666-step schedule, and the recipe has two SFT stages. Then `make_submission` (README §9; not started). Report due Dec 17.
 3. Open ideas, untested: a pretraining run planned for its real length (steps 3000 and 4000 are mid-warmdown); a tiny low-LR SFT

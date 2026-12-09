@@ -26,7 +26,7 @@ One seed each, seed 42. G's own seed 42 run is 45.14.
 |---|---|---|---|
 | H1 | `metamath_new:6` instead of `:2` in stage 1 (about +2% of B) | `d14-333-s3000-pyfirstmm6-st2-r1` | does more MetaMath keep helping? |
 | H2 | stage 2 also `magicoder:0.1,smoltalk_py:0.1`, from G's stage 1 checkpoint | `d14-333-s3000-pyfirstmm-st2c-r1` | can stage 2 keep mbpp? |
-| H4 | `metamath_bwd:1` added to stage 1 (MetaMath backward questions, ~79K) | `d14-333-s3000-pyfirstmmb-st2-r1` | do backward questions fix inverse python_math? |
+| H4 | `metamath_bwd:1` added to stage 1 (MetaMath backward questions, 76,710 rows) | `d14-333-s3000-pyfirstmmb-st2-r1` | do backward questions fix inverse python_math? |
 | H5 | d16 × 1024 (235M scaling params), 1.2B pretraining tokens (2288 steps, schedule planned for that length), `--doc-windows 8`; then G's SFT with `--weight-decay 0.053` (the value G inherited at step 3000) and RL 1e7/1e7. 88.9% of B | base `d16-w8`, final `d16-w8-pyfirstmm-st2-r1` | a larger model with less pretraining |
 
 - Round 7 found nothing from repeating TinyGSM inverse questions (`tinygsm_inv`, 1 seed); H4 uses prose solutions instead.
@@ -51,3 +51,16 @@ One seed each, seed 42. G's own seed 42 run is 45.14.
 - Validity, all arms (G's check in round 8): mean math reward over the first 10 RL math steps below 0.7 and no math bin under 0.4 [G: 0.58, 0.62].
   An arm that fails it is read as memorising the RL problems; its score does not count for or against its idea.
 - Winners are combined next (H2 is a stage-2 change and combines with any of the others).
+
+## Jobs
+
+Submitted 2026-12-09, commit 53895c2. Every arm ends with RL 1e7/1e7 and `PROBE=1`.
+
+| Job | Name | Arm | Setup |
+|---|---|---|---|
+| 5248606 | prep-r9 | – | builds `metamath_bwd` (76,710 train rows) and `metamath_neg` (74, not used) |
+| 5250017 | d16-pt | H5 | pretrains `d16-w8`, 2288 steps × 512 × 1024, no readout SFT |
+| 5250018 | d16-g | H5 | after 5250017: `d16-w8-pyfirstmm`, then `-st2`, RL |
+| 5250019 | h1-mm6 | H1 | `d14-333-s3000-pyfirstmm6`, then `-st2`, RL |
+| 5250020 | h2-st2c | H2 | `-st2c` from `d14-333-s3000-pyfirstmm`, RL |
+| 5250021 | h4-mmb | H4 | `d14-333-s3000-pyfirstmmb`, then `-st2`, RL |
