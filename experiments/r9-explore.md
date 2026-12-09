@@ -1,0 +1,53 @@
+# Round 9: exploring around G
+
+Written 2026-12-09, before any result. Index: `STATUS.md`. Freeze moved to ~Dec 11.
+
+Reference: G (`r8-breadth.md`), **46.41 ± 1.79** (45.14, 47.67), 8.8 / 77.8 / 62.0 / 37.1, 77.1% of B. Stages: pretraining 59.7%, SFT 15.8%,
+calculator stage 0.5%, RL 1.0%; 22.9% unused.
+
+## Where G loses points
+
+Both seeds, val suite, from the completion dumps (`tools/math_diagnosis.py`, `tools/code_diagnosis.py`). Gains are upper bounds.
+
+| Gap | Evidence | Up to |
+|---|---|---|
+| Math in the calculator format | gsm8k_easy 37.1, the same problems as Python 60.2 (`scripts/probe.py`). Wrong plan in 35% of gsm8k_easy | ~+6 |
+| Negative answers | 25 of 200 arithmetic questions; 0 and 1 right. 7 and 11 compute the value with the calculator, then drop the sign. The catalog has almost nothing to teach it (below) | ~+3 |
+| Inverse questions ("had some… now has 91… at first?") | 46 of 200 python_math; 18 and 22 right, against 87% for the others | ~+2.5 |
+| mbpp | 14.3 / 15.4 after SFT stage 1, 7.7 / 7.7 after the calculator stage, 5.5 / 12.1 after RL. 45% fail the test shown in the prompt | ~+1.5 |
+
+MetaMath is about 7% of the stage 1 text and gave +5.0 (F → G). Averaging two RL seeds did not help in round 8 (x700m2: 35.55 against 39.01 / 35.64).
+
+## Arms
+
+One seed each, seed 42. G's own seed 42 run is 45.14.
+
+| Arm | Change from G | Tag | Question |
+|---|---|---|---|
+| H1 | `metamath_new:6` instead of `:2` in stage 1 (about +2% of B) | `d14-333-s3000-pyfirstmm6-st2-r1` | does more MetaMath keep helping? |
+| H2 | stage 2 also `magicoder:0.1,smoltalk_py:0.1`, from G's stage 1 checkpoint | `d14-333-s3000-pyfirstmm-st2c-r1` | can stage 2 keep mbpp? |
+| H4 | `metamath_bwd:1` added to stage 1 (MetaMath backward questions, ~79K) | `d14-333-s3000-pyfirstmmb-st2-r1` | do backward questions fix inverse python_math? |
+| H5 | d16 × 1024 (235M scaling params), 1.2B pretraining tokens (2288 steps, schedule planned for that length), `--doc-windows 8`; then G's SFT with `--weight-decay 0.053` (the value G inherited at step 3000) and RL 1e7/1e7. 88.9% of B | base `d16-w8`, final `d16-w8-pyfirstmm-st2-r1` | a larger model with less pretraining |
+
+- Round 7 found nothing from repeating TinyGSM inverse questions (`tinygsm_inv`, 1 seed); H4 uses prose solutions instead.
+- H5 changes three things (size, schedule, loader). The loader fix alone gave no gain at d8 (round 8, D).
+- H2 reuses `d14-333-s3000-pyfirstmm`: compare it with G seed 42 (stage 2: 41.72, mbpp 7.7; RL: 45.14, mbpp 5.5).
+- H1 and H4 show the RL math problems more often: H1 triples MetaMath's paraphrases of GSM8K questions, and every backward row of H4 is a GSM8K
+  train problem with its answer given (round 8, B: such copies start RL at 0.90 and it collapses). Hence the validity check below.
+- H5's pretraining weight decay is scaled by `base_train` for 12 tokens per parameter (0.131, as for 2.8B tokens), while it trains on 1.2B;
+  d14-333 got 0.188 for 2.45B. Left at the code's default.
+- Not run: negative answers (H3 in the first draft). The MetaMath catalog source is GSM8K-derived, and GSM8K train has 3 problems with a negative
+  answer (two temperature averages, one sum of odd numbers), so `my_filters:metamath_negative` only finds rewrites of those 3. The source stays
+  in `breadth.json`; it is not used.
+
+## Rules, fixed before the results
+
+- Second seed: score ≥ 47.7 (above both G seeds), or the arm's own check passes with a score ≥ 44.6 (G mean − 1 sd). For H2 it starts from
+  G seed 1's stage 1 (`d14-333-s3000-r2-pyfirstmm`, compared with 47.67).
+- Replaces G: 2-seed mean at least 2 above 46.41, as in round 8.
+- Dropped otherwise. A subset on one seed has a standard error of 3–4 points (46 items for the inverse questions).
+- Checks, G in brackets: H1 gsm8k_easy ≥ 42 [37.1]. H2 mbpp ≥ 12 after stage 2 [seed 42: 7.7]. H4 ≥ 28 of 46 inverse python_math right [18, 22]. H5 python_math and mbpp after SFT stage 1
+  above G's [75.5, 14.8].
+- Validity, all arms (G's check in round 8): mean math reward over the first 10 RL math steps below 0.7 and no math bin under 0.4 [G: 0.58, 0.62].
+  An arm that fails it is read as memorising the RL problems; its score does not count for or against its idea.
+- Winners are combined next (H2 is a stage-2 change and combines with any of the others).

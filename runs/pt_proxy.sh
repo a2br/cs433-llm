@@ -17,7 +17,7 @@ DATA_CONFIG="${DATA_CONFIG:-configs/data/pt_mix.json}"
 DEPTH="${DEPTH:-8}"
 ASPECT="${ASPECT:-64}"                 # model_dim = DEPTH x ASPECT, rounded up to HEAD_DIM
 HEAD_DIM="${HEAD_DIM:-128}"
-SFT_MIX="${SFT_MIX:-gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1}"   # readout SFT (default: V0 recipe)
+SFT_MIX="${SFT_MIX:-gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1}"   # readout SFT (default: V0 recipe); none: pretraining only
 ITERS="${ITERS:-3200}"                 # d8: 3200 x 256 x 1024 = 0.84B tokens = 20 tokens/param (scripts.plan_budget)
 BATCH="${BATCH:-256}"
 # NANOCHAT_SEED=<n> (env) gives a seed replicate: another weight init, same data order
@@ -43,6 +43,8 @@ python -m scripts.base_train \
     --val-sources="$VAL_SOURCES" \
     --save-every=$SAVE_EVERY --resume-from-step=$RESUME $PT_ARGS \
     --model-tag=$TAG --run=$WANDB_RUN
+
+[ "$SFT_MIX" = none ] && exit 0
 
 # readout SFT, V0 recipe by default (512 sequences per step as in V0, not the d8 pretraining batch)
 python -m scripts.chat_sft \

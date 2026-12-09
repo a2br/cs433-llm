@@ -133,3 +133,21 @@ def smoltalk_python(doc, record):
     except (SyntaxError, ValueError, RecursionError):
         return False
     return any(isinstance(n, ast.FunctionDef) for n in tree.body) and not any(isinstance(n, ast.ClassDef) for n in tree.body)
+
+
+# --- MetaMathQA, negative answers -------------------------------------------------------------------------
+# arithmetic has negative answers (25 of 200 on val) and G gets none: it often computes "-56" with the calculator, then
+# writes "#### 56". The calculator data (GSM8K) has 3 negative answers. Keep MetaMath answers that end in a negative number.
+def metamath_negative(doc, record):
+    answer = doc["messages"][1]["content"]
+    return "<<" not in answer and re.search(r"####\s*-\d", answer) is not None
+
+
+# --- MetaMathQA, backward questions -----------------------------------------------------------------------
+# python_math's "had some ... now has N ... at first?" questions: 43% right, against 87% for the others (G, 2 seeds).
+# MetaMath's backward rows solve for an unknown quantity; metamath_forward_plain drops exactly these.
+def metamath_backward(doc, record):
+    question, answer = doc["messages"][0]["content"], doc["messages"][1]["content"]
+    if not re.search(r"unknown variable|value of x\b", question, re.I):
+        return False
+    return "####" in answer and "<<" not in answer and len(answer) <= 1200

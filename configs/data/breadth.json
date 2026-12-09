@@ -1,5 +1,5 @@
 {
-  "comment": "Breadth round (experiments/r8-breadth.md): sources of x1400m2 (same specs as best.json) plus metamath_fwd (MetaMathQA without the 'unknown variable' questions) and smoltalk_py (SmolTalk, single Python functions).",
+  "comment": "Breadth round (experiments/r8-breadth.md): sources of x1400m2 (same specs as best.json) plus metamath_fwd (MetaMathQA without the 'unknown variable' questions) and smoltalk_py (SmolTalk, single Python functions); round 9 (experiments/r9-explore.md): metamath_neg (negative final answers) and metamath_bwd (backward questions).",
   "pretrain": {
     "fineweb": {
       "registry": "fineweb",
@@ -43,6 +43,14 @@
     "metamath_new": {
       "registry": "metamathqa",
       "filter": "my_filters:metamath_forward_new"
+    },
+    "metamath_neg": {
+      "registry": "metamathqa",
+      "filter": "my_filters:metamath_negative"
+    },
+    "metamath_bwd": {
+      "registry": "metamathqa",
+      "filter": "my_filters:metamath_backward"
     }
   }
 }
