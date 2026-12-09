@@ -85,7 +85,7 @@ Running: round 9 (`r9-explore.md`), arms around G, submitted 2026-12-09.
 | Job | Name | Arm |
 |---|---|---|
 | 5250017 → 5250018 | d16-pt → d16-g | H5: d16, 1.2B tokens, then G's post-training |
-| H2SEED | h2-st2c-r2 | H2 repeated from G's second stage 1 (seed 42: 45.75, check passed) |
+| 5251231 | h2-st2c-r2 | H2 repeated from G's second stage 1 (seed 42: 45.75, check passed) |
 
 Done: H1 42.06 and H4 47.28 dropped by the rules; H2 45.75 (G on the same stage 1: 45.14). Details in `r9-explore.md`.
 

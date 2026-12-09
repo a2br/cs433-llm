@@ -64,6 +64,7 @@ Submitted 2026-12-09, commit 53895c2. Every arm ends with RL 1e7/1e7 and `PROBE=
 | 5250019 | h1-mm6 | H1 | `d14-333-s3000-pyfirstmm6`, then `-st2`, RL |
 | 5250020 | h2-st2c | H2 | `-st2c` from `d14-333-s3000-pyfirstmm`, RL |
 | 5250021 | h4-mmb | H4 | `d14-333-s3000-pyfirstmmb`, then `-st2`, RL |
+| 5251231 | h2-st2c-r2 | H2 | second run (commit 94dd14e): `-st2c` from `d14-333-s3000-r2-pyfirstmm`, RL; compared with 47.67 |
 
 ## Results: H1, H2, H4
 
