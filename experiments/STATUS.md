@@ -1,6 +1,6 @@
 # Status (branch `best-model`, not merged)
 
-Updated 2026-12-09. Tag → config: `RUNS.md`. Scores ×100 on `data/val`; subsets: mbpp_easy / python_math / arithmetic / gsm8k_easy (%).
+Updated 2026-12-10. Tag → config: `RUNS.md`. Scores ×100 on `data/val`; subsets: mbpp_easy / python_math / arithmetic / gsm8k_easy (%).
 
 ## Keeping the docs up to date
 
@@ -50,6 +50,8 @@ Model lineage with scores: `TREE.md`.
 | Skill is there in Python, less so in the calculator format | best model, same problems asked as Python: arithmetic 43.5 → 92.5, gsm8k_easy 32.0 → 64.6 (`scripts/probe.py`) |
 | Python-only SFT, then a short calculator stage, beats one mixed SFT | F 33.57 → 41.36 with RL 1e7/1e7 (2 seeds), reference 27.84 → 33.97 (1 seed): the lead is there before RL, RL adds about the same (+7.8, +6.1) |
 | MetaMath helps the math subsets, if the GSM8K copies are removed | with copies (B): 38.08 after SFT, 28.47 after RL; without, on the F recipe (G): 41.44 → 46.41 (2 seeds; F 33.57 → 41.36). B and G also differ in the rest of the SFT |
+| A larger model with less pretraining loses | round 9: d16 × 1024 on 1.2B tokens, G's post-training: 36.39 at 88.9% of B (G 46.41 at 77.1%) |
+| Python data in the calculator stage keeps mbpp but costs arithmetic | round 9, 2 runs: 46.36 ± 0.86, mbpp 15.4 (G 8.8), arithmetic 57.5 (G 62.0) |
 | More MetaMath, or MetaMath backward questions, do not fix inverse python_math | round 9, 1 run each: `metamath_new:6` 28 of 46 but 42.06; `metamath_bwd` 23 of 46 (G 18, 22), 47.28 from gsm8k_easy 43.5 |
 | Long RL can destroy a good SFT model | G with RL 3e7/3e7: 23.04, math reward 0.72 → 0.02 and no recovery; with 1e7/1e7: 46.41. F: 42.88 with 3e7 against 40.89 (1 seed each) |
 | The loader dropped the tail of long documents | ⅓ code was really ~10%; fixed with `--doc-windows 8`, no clear gain at d8 (15.04 vs 14.71 ± 1.38) |
@@ -80,14 +82,13 @@ Later additions: inverse-question oversampling ✗ and d20 ✗ (round 7, `r7-pla
 
 ## Next steps
 
-Running: round 9 (`r9-explore.md`), arms around G, submitted 2026-12-09.
+Running: the last round 9 run (`r9-explore.md`).
 
 | Job | Name | Arm |
 |---|---|---|
-| 5250017 → 5250018 | d16-pt → d16-g | H5: d16, 1.2B tokens, then G's post-training |
-| 5251231 | h2-st2c-r2 | H2 repeated from G's second stage 1 (seed 42: 45.75, check passed) |
+| 5263076 | h4-mmb-r2 | H4 repeated, an exception to the rules (47.28 on the first run) |
 
-Done: H1 42.06 and H4 47.28 dropped by the rules; H2 45.75 (G on the same stage 1: 45.14). Details in `r9-explore.md`.
+Done, all dropped: H1 42.06, H4 47.28, H2 46.36 ± 0.86 (2 runs, G 46.41), H5 d16 36.39. Details in `r9-explore.md`.
 
 The items below are not launched or decided.
 

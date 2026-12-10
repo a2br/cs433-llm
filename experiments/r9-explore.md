@@ -65,6 +65,7 @@ Submitted 2026-12-09, commit 53895c2. Every arm ends with RL 1e7/1e7 and `PROBE=
 | 5250020 | h2-st2c | H2 | `-st2c` from `d14-333-s3000-pyfirstmm`, RL |
 | 5250021 | h4-mmb | H4 | `d14-333-s3000-pyfirstmmb`, then `-st2`, RL |
 | 5251231 | h2-st2c-r2 | H2 | second run (commit 94dd14e): `-st2c` from `d14-333-s3000-r2-pyfirstmm`, RL; compared with 47.67 |
+| 5263076 | h4-mmb-r2 | H4 | second run (commit 919dfa4), **an exception to the rules** asked for on 2026-12-10: H4 missed its bar (47.28 < 47.7) and its check; counts only if the 2-run mean is ≥ 48.41 |
 
 ## Results: H1, H2, H4
 
@@ -98,3 +99,17 @@ gave the same calls.
 - Seeds: `NANOCHAT_SEED` only sets the weight init, which a run loading a checkpoint never uses. SFT order is fixed (`random.Random(42)`),
   RL problems and rollouts are seeded per problem. Every post-training "second seed" so far, G's included, is the same run again, apart from
   GPU nondeterminism: G's 45.14 / 47.67 is that spread.
+
+## Results: H2 second run, H5
+
+| Arm | Score | Subsets (after RL) | % of B | Validity | Check |
+|---|---|---|---|---|---|
+| H2, from G's second stage 1 | 41.66 → 46.96 | 14.3 / 70.0 / 60.0 / 43.5 | 77.2 | 0.61, 0.65 | mbpp after stage 2 11.0 (< 12 this time) |
+| H2, 2 runs | **46.36 ± 0.86** (45.75, 46.96) | 15.4 / 70.0 / 57.5 / 42.5 | 77.2 | | G 46.41 ± 1.79 |
+| H5 `d16-w8` (val bpb 0.936) | 31.85 → 34.71 → 36.39 | 7.7 / 70.5 / 32.0 / 35.4 | 88.9 | 0.62, 0.66 | after stage 1 python_math 71.0 < 75.5 ✗, mbpp 17.6 > 14.8 |
+
+- H2 is neutral: same mean as G, paired differences +0.61 and −0.71. It moves points from arithmetic and python_math to mbpp and
+  gsm8k_easy. Dropped (needs ≥ 48.41).
+- H5 is far below G (36.39): python_math and arithmetic are lower at every stage, and the calculator stage teaches little arithmetic
+  (30.0 after stage 2, G 51.0). 1.2B tokens are too few for 235M parameters here; it also uses 12% more of B. Dropped.
+- After round 9 G stays the best; the H4 repeat is the only run left.

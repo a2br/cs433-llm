@@ -75,14 +75,14 @@ the cumulative training FLOPs of the lineage (B = 3e18). Shared = a copy is in t
 
 <!-- generated -->
 
-Generated 2026-12-09 by `tools/kuma-runs` (local copy only; the team folder's copy is from 2026-12-03). `d16-w8` was still training (step 1000 of 2288).
+Generated 2026-12-10 by `tools/kuma-runs` (local copy only; the team folder's copy is from 2026-12-03).
 
 ### Base (pretraining)
 
 | Tag | Layers × width (heads × dim) | Steps × batch | Tokens | Mixture | val bpb | % of B | Shared |
 |---|---|---|---|---|---|---|---|
 | `d14-333` | 14 × 896 (7 × 128) | 4666 × 512 | 2.45B | `d14_web_math_code_33_33_33.json` | 0.878 | 92.9 | yes |
-| `d16-w8` | 16 × 1024 (8 × 128) | 1000 × 512 | 0.52B | `d14_web_math_code_33_33_33.json` | 1.045 | 28.1 |  |
+| `d16-w8` | 16 × 1024 (8 × 128) | 2288 × 512 | 1.20B | `d14_web_math_code_33_33_33.json` | 0.936 | 64.4 |  |
 | `d20-333` | 20 × 768 (12 × 64) | 4470 × 512 | 2.34B | `d14_web_math_code_33_33_33.json` | 0.876 | 92.9 |  |
 | `p1a-web` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `baseline.json` | 1.094 | 8.4 |  |
 | `p1b-wmc` | 8 × 512 (4 × 128) | 3200 × 256 | 0.84B | `p1_web_math_code_35_35_30.json` | 1.019 | 8.4 |  |
@@ -130,6 +130,7 @@ Generated 2026-12-09 by `tools/kuma-runs` (local copy only; the team folder's co
 | `d14-333-s3000-r2-pyfirst-st2` | `d14-333-s3000-r2-pyfirst` (3000) | 102 | `gsm8k:3,gsm8k_short:2,mbpp:4,tinygsm_xl:0.05` | 0.3 | 5236082 | 75.1 |  |
 | `d14-333-s3000-r2-pyfirstmm` | `d14-333` (3000) | 793 | `tinygsm_xl:2,magicoder:1,smoltalk_py:1,metamath_new:2` | 0.8 | 5236083 | 75.5 |  |
 | `d14-333-s3000-r2-pyfirstmm-st2` | `d14-333-s3000-r2-pyfirstmm` (3000) | 102 | `gsm8k:3,gsm8k_short:2,mbpp:4,tinygsm_xl:0.05` | 0.3 | 5236083 | 76.0 |  |
+| `d14-333-s3000-r2-pyfirstmm-st2c` | `d14-333-s3000-r2-pyfirstmm` (3000) | 136 | `gsm8k:3,gsm8k_short:2,mbpp:4,tinygsm_xl:0.05,magicoder:0.1,smoltalk_py:0.1` | 0.3 | 5251231 | 76.2 |  |
 | `d14-333-s3000-x1400m2` | `d14-333` (3000) | 779 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:2,magicoder:2` | 0.8 | 5211530 | 75.3 |  |
 | `d14-333-s3000-x1400m2b128` | `d14-333` (3000) | 3115 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:2,magicoder:2` | 0.5 | 5228559 | 75.3 |  |
 | `d14-333-s3000-x1400m2mm` | `d14-333` (3000) | 878 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:2,magicoder:2,metamath_fwd:2` | 0.8 | 5228558 | 77.2 |  |
@@ -142,6 +143,8 @@ Generated 2026-12-09 by `tools/kuma-runs` (local copy only; the team folder's co
 | `d14-333-s4000-x700m2` | `d14-333` (4000) | 450 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:2` | 0.8 | 5178129 | 88.6 |  |
 | `d14-333-s4000-x700m2inv` | `d14-333` (4000) | 473 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:2,tinygsm_inv:5` | 0.8 | 5211529 | 89.1 |  |
 | `d14-333-s4000-x700m3` | `d14-333` (4000) | 501 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:3` | 0.8 | 5186229 | 89.6 |  |
+| `d16-w8-pyfirstmm` | `d16-w8` (2288) | 793 | `tinygsm_xl:2,magicoder:1,smoltalk_py:1,metamath_new:2` | 0.8 | 5250018 | 86.7 |  |
+| `d16-w8-pyfirstmm-st2` | `d16-w8-pyfirstmm` (2288) | 102 | `gsm8k:3,gsm8k_short:2,mbpp:4,tinygsm_xl:0.05` | 0.3 | 5250018 | 87.4 |  |
 | `d20-333` | `d20-333` (4470) | 123 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_l:1,magicoder:1` | 0.8 | – | 95.4 |  |
 | `d20-333-s4000-r2-x700m2` | `d20-333` (4000) | 450 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:2` | 0.8 | 5211528 | 92.5 |  |
 | `d20-333-s4000-x700m2` | `d20-333` (4000) | 450 | `gsm8k:6,gsm8k_short:12,mbpp:16,tinygsm_xl:1,magicoder:2` | 0.8 | 5186231 | 92.5 |  |
@@ -238,6 +241,7 @@ Generated 2026-12-09 by `tools/kuma-runs` (local copy only; the team folder's co
 | `d14-333-s3000-pyfirstmmb-st2-r1` | `d14-333-s3000-pyfirstmmb-st2` | 420 | 1.0e7 / 1.0e7 | 5250021 | 78.0 |  |
 | `d14-333-s3000-r2-pyfirst-st2-r1` | `d14-333-s3000-r2-pyfirst-st2` | 422 | 1.0e7 / 1.0e7 | 5236082 | 76.1 |  |
 | `d14-333-s3000-r2-pyfirstmm-st2-r1` | `d14-333-s3000-r2-pyfirstmm-st2` | 419 | 1.0e7 / 1.0e7 | 5236083 | 77.1 |  |
+| `d14-333-s3000-r2-pyfirstmm-st2c-r1` | `d14-333-s3000-r2-pyfirstmm-st2c` | 421 | 1.0e7 / 1.0e7 | 5251231 | 77.2 |  |
 | `d14-333-s3000-x1400m2` | `d14-333-s3000-x1400m2` | 1331 | 3.0e7 / 3.0e7 | 5211530 | 78.3 |  |
 | `d14-333-s3000-x1400m2-avg4` | `d14-333-s3000-x1400m2` | 1300 | 2.9e7 / 2.9e7 | 5211530 | 78.2 |  |
 | `d14-333-s3000-x1400m2-avg9` | `d14-333-s3000-x1400m2` | 1300 | 2.9e7 / 2.9e7 | 5211530 | 78.2 |  |
@@ -257,6 +261,7 @@ Generated 2026-12-09 by `tools/kuma-runs` (local copy only; the team folder's co
 | `d14-333-s4000-x700m2-avg4` | `d14-333-s4000-x700m2` | 1300 | 2.9e7 / 2.9e7 | 5178129 | 91.6 |  |
 | `d14-333-s4000-x700m2inv` | `d14-333-s4000-x700m2inv` | 1181 | 3.0e7 / 3.0e7 | 5211529 | 92.2 |  |
 | `d14-333-s4000-x700m3` | `d14-333-s4000-x700m3` | 1316 | 3.0e7 / 3.0e7 | 5186229 | 92.7 |  |
+| `d16-w8-pyfirstmm-st2-r1` | `d16-w8-pyfirstmm-st2` | 418 | 1.0e7 / 1.0e7 | 5250018 | 88.9 |  |
 | `d20-333-s4000-r2-x700m2` | `d20-333-s4000-r2-x700m2` | 975 | 3.0e7 / 3.0e7 | 5211528 | 95.7 |  |
 | `d20-333-s4000-r2-x700m2-r06` | `d20-333-s4000-r2-x700m2` | 247 | 6.0e6 / 6.0e6 | 5228745 | 93.1 |  |
 | `d20-333-s4000-x700m2` | `d20-333-s4000-x700m2` | 893 | 3.0e7 / 3.0e7 | 5186231 | 95.6 |  |

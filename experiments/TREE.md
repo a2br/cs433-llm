@@ -1,6 +1,6 @@
 # Model lineage
 
-Updated 2026-12-09, round 9 in progress. Update with every scored run; this is the only copy of the tree.
+Updated 2026-12-10, round 9. Update with every scored run; this is the only copy of the tree.
 
 Each child starts from its parent's weights (d8, d14, d20 are separate pretraining runs). Scores ×100 on `data/val`, official
 evaluator unless marked †(completion dump); subsets: mbpp / python_math / arithmetic / gsm8k (%). `a → b` = after SFT → after RL.
@@ -49,13 +49,16 @@ d14-333 · d14 × 896, ⅓ web/math/code, 4666 steps
 │  │  └─ RL 3e7 (first seed) · 78.2% of B                              42.88         14.3 / 65.5 / 62.5 / 29.3
 │  ├─ pyfirstmm SFT (+ MetaMath without GSM8K), calculator stage, RL 1e7 · 77.1% of B (n=2) ★ ☆   32.56 → 41.44 → 46.41 ± 1.79 (best 47.67)   8.8 / 77.8 / 62.0 / 37.1
 │  │  ├─ RL 3e7 (first seed) ✗                                         23.04         11.0 / 60.5 / 12.5 /  8.2
-│  │  └─ stage 2 + Magicoder, SmolTalk-Python (st2c), RL 1e7 (first seed) · 77.2% of B   39.54 → 45.75   16.5 / 70.0 / 55.0 / 41.5
+│  │  └─ stage 2 + Magicoder, SmolTalk-Python (st2c), RL 1e7 · 77.2% of B (n=2) ✗   39.54, 41.66 → 46.36 ± 0.86   15.4 / 70.0 / 57.5 / 42.5
 │  ├─ pyfirstmm6 SFT (MetaMath ×3), calculator stage, RL 1e7 · 79.1% of B ✗   30.92 → 38.36 → 42.06   17.6 / 74.0 / 44.0 / 32.7
 │  └─ pyfirstmmb SFT (+ MetaMath backward questions), calculator stage, RL 1e7 · 78.0% of B ✗   39.09 → 38.99 → 47.28   12.1 / 69.0 / 64.5 / 43.5
 ├─ step 2000
 │  └─ x1400m2 SFT, RL 1e7 · 56.4% of B                                 29.01 → 31.19          6.6 / 71.0 / 22.0 / 25.2
 └─ step 1000
    └─ x1400m2 SFT, RL 1e7 · 36.5% of B                                 24.41 → 29.84          3.3 / 70.0 / 27.0 / 19.0
+
+d16-w8 · d16 × 1024, ⅓ web/math/code, 2288 steps (1.2B tokens), whole documents · val bpb 0.936
+└─ pyfirstmm SFT, calculator stage, RL 1e7 · 88.9% of B ✗                31.85 → 34.71 → 36.39   7.7 / 70.5 / 32.0 / 35.4
 
 d20-333 · d20 × 768, same data and FLOPs as d14-333, 4470 steps
 ├─ step 4470 (end), ncsh SFT                                           26.26          6.6 / 58.5 / 25.0 / 15.0
