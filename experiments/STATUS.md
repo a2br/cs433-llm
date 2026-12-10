@@ -28,7 +28,10 @@ Updated 2026-12-10. Tag → config: `RUNS.md`. Scores ×100 on `data/val`; subse
 
 Official evaluator scores (`results/*.json`).
 
-- **Best, 2 seeds: G**, `d14-333` step 3000 + SFT on Python data and MetaMath without GSM8K questions + short calculator stage + RL **1e7/1e7**:
+- **Best, 2 runs: H4** = G + MetaMath backward questions in stage 1 (round 9): **48.59 ± 1.85** (47.28, 49.89), 14.3 / 69.5 / 69.8 / 40.8,
+  **78.0% of B**. Tags `d14-333-s3000-pyfirstmmb-st2-r1`, `d14-333-s3000-r2-pyfirstmmb-st2-r1`. Replaces G under the round 9 rules (bar 48.41);
+  its own check fails on both runs and the gap to G is the size of the run-to-run spread.
+- G, 2 runs: `d14-333` step 3000 + SFT on Python data and MetaMath without GSM8K questions + short calculator stage + RL **1e7/1e7**:
   **46.41 ± 1.79** (45.14, 47.67), 8.8 / 77.8 / 62.0 / 37.1, **77.1% of B**. Tags `d14-333-s3000-pyfirstmm-st2-r1`, `d14-333-s3000-r2-pyfirstmm-st2-r1`.
 - Same without MetaMath (F), 2 seeds: 41.36 ± 0.66 (40.89, 41.82), 11.5 / 71.5 / 46.0 / 36.4, 76.1% of B.
 - Best before round 8: step 3000 + `x1400m2` SFT + RL 3e7/3e7: 41.54 (1 seed), 13.2 / 76.5 / 44.5 / 32.0, 78.3% of B (33.97 with RL 1e7/1e7);
@@ -52,10 +55,10 @@ Model lineage with scores: `TREE.md`.
 | MetaMath helps the math subsets, if the GSM8K copies are removed | with copies (B): 38.08 after SFT, 28.47 after RL; without, on the F recipe (G): 41.44 → 46.41 (2 seeds; F 33.57 → 41.36). B and G also differ in the rest of the SFT |
 | A larger model with less pretraining loses | round 9: d16 × 1024 on 1.2B tokens, G's post-training: 36.39 at 88.9% of B (G 46.41 at 77.1%) |
 | Python data in the calculator stage keeps mbpp but costs arithmetic | round 9, 2 runs: 46.36 ± 0.86, mbpp 15.4 (G 8.8), arithmetic 57.5 (G 62.0) |
-| More MetaMath, or MetaMath backward questions, do not fix inverse python_math | round 9, 1 run each: `metamath_new:6` 28 of 46 but 42.06; `metamath_bwd` 23 of 46 (G 18, 22), 47.28 from gsm8k_easy 43.5 |
+| More MetaMath, or MetaMath backward questions, do not fix inverse python_math | round 9: `metamath_new:6` 28 of 46 but 42.06 (1 run); `metamath_bwd` 23 and 18 of 46 (G 18, 22), yet 48.59 ± 1.85 (2 runs) from gsm8k_easy or arithmetic, python_math lower |
 | Long RL can destroy a good SFT model | G with RL 3e7/3e7: 23.04, math reward 0.72 → 0.02 and no recovery; with 1e7/1e7: 46.41. F: 42.88 with 3e7 against 40.89 (1 seed each) |
 | The loader dropped the tail of long documents | ⅓ code was really ~10%; fixed with `--doc-windows 8`, no clear gain at d8 (15.04 vs 14.71 ± 1.38) |
-| Noise | post-training repeated (`-r2-`), sd over 2 runs: 0.5 (ncsh), 1.2 (x700), 2.2 (x700m2), 5.0 (d20), 1.8 (G); SFT alone ±2, mbpp ±4 per run. The repeats share data order and RL problems (`NANOCHAT_SEED` only sets the init): this is GPU nondeterminism alone |
+| Noise | post-training repeated (`-r2-`), sd over 2 runs: 0.5 (ncsh), 1.2 (x700), 2.2 (x700m2), 5.0 (d20), 1.8 (G), 1.8 (H4); SFT alone ±2 (H4 after stage 2: 5.8), mbpp ±4 per run. The repeats share data order and RL problems (`NANOCHAT_SEED` only sets the init): this is GPU nondeterminism alone |
 
 ## How the best model fails
 
@@ -82,22 +85,17 @@ Later additions: inverse-question oversampling ✗ and d20 ✗ (round 7, `r7-pla
 
 ## Next steps
 
-Running: the last round 9 run (`r9-explore.md`).
-
-| Job | Name | Arm |
-|---|---|---|
-| 5263076 | h4-mmb-r2 | H4 repeated, an exception to the rules (47.28 on the first run) |
-
-Done, all dropped: H1 42.06, H4 47.28, H2 46.36 ± 0.86 (2 runs, G 46.41), H5 d16 36.39. Details in `r9-explore.md`.
+Running: `h4-long` (5267518), H4's first checkpoint with RL 3e7 instead of 1e7; rule in `r9-explore.md` (keeping 1e7 is the expected
+outcome). Otherwise round 9 is done: H4 48.59 ± 1.85 (2 runs) replaces G; dropped H1 42.06, H2 46.36 ± 0.86 (2 runs), H5 d16 36.39.
 
 The items below are not launched or decided.
 
-1. Freeze the recipe after round 9 (~Dec 11): G, or what replaces it under the round 9 rules.
+1. Freeze the recipe after round 9 (~Dec 11): H4 under the round 9 rules; its RL length follows the `h4-long` rule.
 2. Rebuild it from scratch with another seed, pretraining included (the two seeds share one pretraining run), through one runner: the base stops at step 3000 of a
    4666-step schedule, and the recipe has two SFT stages. Then `make_submission` (README §9; not started). Report due Dec 17.
 3. Open ideas, untested: a pretraining run planned for its real length (steps 3000 and 4000 are mid-warmdown); a tiny low-LR SFT
    after RL to repair the calculator format (`chat_sft` cannot load RL checkpoints today; check the README rules first).
-4. About 23% of B is unused. mbpp (8.8%) has the most room.
+4. About 22% of B is unused. mbpp (14.3%) has the most room.
 
 Dropped: `//` filter for python_math (a band-aid), d20, inverse oversampling, picking RL checkpoints on d14 (within noise).
 

@@ -112,4 +112,53 @@ gave the same calls.
   gsm8k_easy. Dropped (needs ≥ 48.41).
 - H5 is far below G (36.39): python_math and arithmetic are lower at every stage, and the calculator stage teaches little arithmetic
   (30.0 after stage 2, G 51.0). 1.2B tokens are too few for 235M parameters here; it also uses 12% more of B. Dropped.
-- After round 9 G stays the best; the H4 repeat is the only run left.
+- After H1, H2 and H5, G stays the best; the H4 repeat is the only run left.
+
+## Results: H4 second run
+
+| Arm | Score | Subsets (after RL) | % of B | Validity | Check |
+|---|---|---|---|---|---|
+| H4, second run (`d14-333-s3000-r2-pyfirstmmb`) | 37.01 → 47.18 → 49.89 | 16.5 / 70.0 / 75.0 / 38.1 | 78.0 | 0.605, 0.66 | inverse 18 of 46 < 28 ✗ (others 122 of 154) |
+| H4, 2 runs | **48.59 ± 1.85** (47.28, 49.89) | 14.3 / 69.5 / 69.8 / 40.8 | 78.0 | | G 46.41 ± 1.79 |
+
+- The exception's bar (2-run mean ≥ 48.41) is met by 0.18: H4 replaces G under the rules.
+- Its own check fails on both runs (23 and 18 of 46): backward questions do not fix the inverse questions. The gain is in a different
+  subset each time (gsm8k_easy 43.5 in the first run, arithmetic 75.0 in the second, the best so far); python_math is lower in both
+  (69.0, 70.0; G 75.5, 80.0).
+- The two runs differ by GPU nondeterminism only: 47.28 / 49.89 after RL, 38.99 / 47.18 after stage 2. The gap to G (+2.18) is the size
+  of that spread.
+
+## H4 with RL 3e7
+
+Written 2026-12-10 and committed while 5267518 was still pending (no RL step run). H4's RL 1e7/1e7 comes from G and was never tested
+on H4. On the same SFT checkpoint, 1e7 → 3e7 gave +7.57 (`x1400m2`), +1.99 (F) and −22.10 (G, collapse).
+
+- Setup: RL 3e7/3e7 from the existing `d14-333-s3000-pyfirstmmb-st2` (H4's first run), tag `…-st2-r3`, `PROBE=1`; about 80% of B (78.0%
+  with 1e7). Commit f21a9e9: since 53895c2 only the SFT row order became seedable (default unchanged); the RL, evaluation and probe code
+  are the same.
+- Compared with the same checkpoint at RL 1e7: 47.28 (12.1 / 69.0 / 64.5 / 43.5). Final checkpoint only.
+- The math bins decide stability: from the job log's `Step N | math | mean reward R` lines, bins of 50 RL steps counted over math and
+  code together (1–50, 51–100, …; the last, shorter bin counts), each the plain mean of R over its math steps, compared with 0.4
+  unrounded. Lowest bins with 1e7: H4 0.654 and 0.655, G 0.620 and 0.627. Code bins the same way, reported only. The first 10 math steps
+  (mean R of the first 10 math lines) are reported only: the run starts like the 1e7 one (0.63).
+- Second run if the score is ≥ 50.48 (+3.2, above every after-RL gap between repeat d14 runs; largest 3.15, `x700m2`) and no math bin is
+  under 0.4 [lowest with 3e7: `x1400m2` 0.17, f-long 0.01, g-long 0.02]: the same from H4's second checkpoint
+  (`d14-333-s3000-r2-pyfirstmmb-st2`, 49.89 with 1e7).
+- RL 3e7 enters the recipe if the 2-run mean is ≥ 50.59 (2 above 48.59, as in rounds 8 and 9) and neither run has a math bin under 0.4.
+  Scores compare at 2 decimals; a 2-run mean is the mean of the two rounded scores, rounded half up (46.405 → 46.41). Two runs, because
+  the graders may re-run the runner and compare the validation score (README §9). Every d14 log at 3e7 so far dips (`r8-breadth.md`), so
+  keeping 1e7 is the expected outcome.
+- Otherwise H4 keeps RL 1e7. Read as: ≥ 50.48 with a math bin under 0.4, a gain on an unstable run; ≥ 50.48 without one but no second
+  score, unconfirmed; 44.08 to under 50.48, a tie; under 44.08, a loss; two runs that miss the entry rule, not confirmed.
+- H4 also keeps RL 1e7 if this job, or a due second run, has no score when the rebuild's first job is submitted; that RL length then stays
+  through resubmissions and later stages. A score is the job's own evaluation at the end of its budget (`…-st2-r3-rl.json`); a run that
+  stops early has none (its 100-step checkpoints do not count) and is rerun under a new tag.
+- If 3e7 enters, the rebuild keeps its stage-2 checkpoint. A math bin under 0.4 in its RL (training reward, not val) means RL 1e7 from
+  that checkpoint in a second job, submitted instead, with the runner's RL set to 1e7 before `make_submission` so that it rebuilds what is
+  submitted (README §9). A rebuild RL job that fails is rerun.
+- Reported in every case: score, subsets and their change from 47.28, % of B, math and code reward per 50 steps (first 10 math steps,
+  lowest bin and its steps, e.g. 301–350, last bin and its steps).
+
+| Job | Name | Setup |
+|---|---|---|
+| 5267518 | h4-long | RL 3e7/3e7 from `d14-333-s3000-pyfirstmmb-st2`, tag `…-st2-r3`; submitted 2026-12-10, commit f21a9e9 |
