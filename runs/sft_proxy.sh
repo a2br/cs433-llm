@@ -28,6 +28,7 @@ STAGE2_MIX="${STAGE2_MIX:-}"                               # second SFT stage on
 STAGE2_ARGS="${STAGE2_ARGS:---init-lr-frac 0.2 --batch-size 128}"
 ST2_SUFFIX="${ST2_SUFFIX:--st2}"                            # stage-2 output tag <out><ST2_SUFFIX>
 PROBE="${PROBE:-}"                                         # 1: scripts.probe after every stage (sampled and cross-format accuracy)
+DATA_SEED="${DATA_SEED:-42}"                               # order of the SFT rows in both stages (NANOCHAT_SEED does not change it)
 RL_SUFFIX="${RL_SUFFIX:-}"                                 # RL output tag <base>-<VARIANT><RL_SUFFIX> (several RL runs per SFT)
 
 command -v uv &> /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -46,7 +47,7 @@ for base in $BASES; do
             --model-tag=$base --output-tag=$out ${BASE_STEP:+--model-step=$BASE_STEP} \
             --mixture="$SFT_MIX" --init-lr-frac=$SFT_LR_FRAC \
             --batch-size=$SFT_BATCH --device-batch-size=32 \
-            --val-every=-1 --save-every=-1 $SFT_ARGS \
+            --val-every=-1 --save-every=-1 --data-seed=$DATA_SEED $SFT_ARGS \
             --run=$WANDB_RUN
         python -m scripts.evaluate --model sft:$out --output results/$out.json --save-outputs results/$out.jsonl
         python -m scripts.dump_completions --model sft:$out --out results/$out.full.jsonl
@@ -56,7 +57,7 @@ for base in $BASES; do
         st2=$out$ST2_SUFFIX
         if [ "$SKIP_SFT" != 1 ]; then
             python -m scripts.chat_sft --source=sft --model-tag=$out --output-tag=$st2 --mixture="$STAGE2_MIX" \
-                --device-batch-size=32 --val-every=-1 --save-every=-1 $STAGE2_ARGS --run=$WANDB_RUN
+                --device-batch-size=32 --val-every=-1 --save-every=-1 --data-seed=$DATA_SEED $STAGE2_ARGS --run=$WANDB_RUN
             python -m scripts.evaluate --model sft:$st2 --output results/$st2.json --save-outputs results/$st2.jsonl
             python -m scripts.dump_completions --model sft:$st2 --out results/$st2.full.jsonl
             [ -z "$PROBE" ] || python -m scripts.probe --models sft:$st2 --out results/$st2.probe.jsonl

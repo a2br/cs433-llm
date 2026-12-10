@@ -77,6 +77,7 @@ parser.add_argument("--save-every", type=int, default=-1, help="save a checkpoin
 parser.add_argument("--prompt-loss-weight", type=float, default=0.0, help="loss weight of the user tokens (assistant tokens have 1, calculator outputs 0). Same FLOPs.")
 # Data mixture
 parser.add_argument("--mixture", type=str, default="gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1", help="SFT mixture over built SFT sources, see tasks/registry.py")
+parser.add_argument("--data-seed", type=int, default=42, help="order of the SFT training rows (42: the default order)")
 args = parser.parse_args()
 assert 0.0 <= args.prompt_loss_weight <= 1.0
 user_config = vars(args).copy()
@@ -183,7 +184,7 @@ for group in optimizer.param_groups:
     group["initial_lr"] = group["lr"]
 
 # SFT data mixture and DataLoader
-train_dataset, val_dataset, mixture_desc = build_sft_mixture(args.mixture)
+train_dataset, val_dataset, mixture_desc = build_sft_mixture(args.mixture, seed=args.data_seed)
 print0(f"Training mixture: {len(train_dataset):,} rows: {mixture_desc}")
 print0(f"Held-out val mixture (for val bpb): {len(val_dataset):,} rows")
 
