@@ -70,6 +70,7 @@ parser.add_argument("--window-pattern", type=str, default="L", help="sliding win
 parser.add_argument("--init-from", type=str, default=None, help="continue from a base checkpoint '<model_tag>[:<step>]' (architecture args are then taken from it)")
 # Training horizon (only one used, in order of precedence)
 parser.add_argument("--num-iterations", type=int, required=True, help="number of optimization steps (the training length)")
+parser.add_argument("--stop-at-step", type=int, default=-1, help="end the run at this step (eval, save, exit); LR, momentum and weight decay still follow --num-iterations (-1 = run to the end)")
 # Optimization
 parser.add_argument("--device-batch-size", type=int, default=32, help="per-device batch size. good number to reduce to 16,8,4,... if you OOM on VRAM.")
 parser.add_argument("--batch-size", type=int, default=-1, help="sequences per optimization step, each of --max-seq-len tokens (-1 = chosen from the model size: 512 for a d12)")
@@ -381,8 +382,12 @@ x, y, dataloader_state_dict = next(train_loader) # kick off load of the very fir
 # num_iterations: the training length, always given (--num-iterations)
 assert args.num_iterations > 0, "--num-iterations must be positive"
 num_iterations = args.num_iterations
+stop_step = args.stop_at_step if args.stop_at_step != -1 else num_iterations
+assert 0 < stop_step <= num_iterations, "--stop-at-step must be in [1, --num-iterations]"
 print0(f"Number of iterations: {num_iterations:,} steps of {batch_size:,} sequences x {args.max_seq_len:,} tokens")
-total_tokens = total_batch_size * num_iterations # the actual number of tokens we will train for
+if stop_step < num_iterations:
+    print0(f"Stopping at step {stop_step:,} of the {num_iterations:,}-step schedule")
+total_tokens = total_batch_size * num_iterations # tokens of the whole schedule (a stopped run trains stop_step steps of it)
 print0(f"Total number of training tokens: {total_tokens:,}")
 print0(f"Tokens : Scaling params ratio: {total_batch_size * num_iterations / num_scaling_params:.2f}") # e.g. Chinchilla was ~20
 print0(f"Total training FLOPs estimate: {num_flops_per_token * total_tokens:e}")
@@ -448,7 +453,7 @@ print0(f"Total batch size {total_batch_size:,} => gradient accumulation steps: {
 
 # Go!
 while True:
-    last_step = step == num_iterations # loop runs num_iterations+1 times so that we can eval/save at the end
+    last_step = step == stop_step # loop runs stop_step+1 times so that we can eval/save at the end
     flops_so_far = num_flops_per_token * total_batch_size * step
 
     # once in a while: evaluate the val bpb (all ranks participate)
@@ -591,7 +596,7 @@ while True:
     steps_done = step - 10
     if steps_done > 0:
         avg_time_per_step = total_training_time / steps_done
-        remaining_steps = num_iterations - step
+        remaining_steps = stop_step - step
         eta_seconds = remaining_steps * avg_time_per_step
         eta_str = f" | eta: {eta_seconds/60:.1f}m"
     else:
@@ -629,7 +634,7 @@ while True:
 # print a few more stats
 print0(f"Peak memory usage: {get_max_memory() / 1024 / 1024:.2f}MiB")
 print0(f"Total training time: {total_training_time/60:.2f}m")
-print0(f"Training FLOPs of this run: {num_flops_per_token * total_batch_size * num_iterations:.3e} | cumulative incl. parents: {parent_ledger['train_flops'] + num_flops_per_token * total_batch_size * num_iterations:.3e} ({100 * (parent_ledger['train_flops'] + num_flops_per_token * total_batch_size * num_iterations) / TOTAL_BUDGET_FLOPS:.1f}% of budget)")
+print0(f"Training FLOPs of this run: {num_flops_per_token * total_batch_size * stop_step:.3e} | cumulative incl. parents: {parent_ledger['train_flops'] + num_flops_per_token * total_batch_size * stop_step:.3e} ({100 * (parent_ledger['train_flops'] + num_flops_per_token * total_batch_size * stop_step) / TOTAL_BUDGET_FLOPS:.1f}% of budget)")
 if val_bpb is not None:
     print0(f"Minimum validation bpb: {min_val_bpb:.6f}")
 if val_bpb_sources:

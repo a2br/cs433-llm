@@ -1,73 +1,67 @@
 #!/bin/bash
 # =============================================================================
-# Experiment runner template: runs/baseline.sh plus checkpointing, resume and a configurable micro-batch.
-# Copy it per experiment (runs/pt-v1-mix.sh, runs/sft-v1-a1.sh, ...) and change the data config, mixtures and stages.
+# Rebuilds our submitted model from scratch and packages it in submission/.
 #
-#   TAG=v1 bash runs/experiment.sh                           # full pipeline
-#   SKIP_PRETRAIN=1 TAG=v0 SFT_TAG=sft-v1-a1 bash runs/experiment.sh   # SFT + eval on an existing base checkpoint
-#   TAG=v1 RESUME_STEP=1500 bash runs/experiment.sh          # resume pretraining from a saved step
-#   DBS=16 ...                                               # if the GPU runs out of memory (FLOPs unchanged)
+#   data, tokenizer -> pretraining: 14 layers on web, math and code text
+#   -> SFT stage 1: solutions in Python and in words -> SFT stage 2: calculator format -> RL -> evaluation, packaging
+#
+#   bash runs/experiment.sh                 # 1 GPU
+#   NPROC=4 bash runs/experiment.sh         # 4 GPUs on one node
+#
+# About 7 h on one L40S (45 GB) and 78% of the compute budget. Two runs land a few points apart (GPU nondeterminism).
+# Every setting can be overridden from the environment for a test at small scale.
 # =============================================================================
-set -e
+set -eo pipefail
 export OMP_NUM_THREADS=1
 export NANOCHAT_BASE_DIR="${NANOCHAT_BASE_DIR:-$HOME/.cache/nanochat}"
 NPROC="${NPROC:-1}"
 WANDB_RUN="${WANDB_RUN:-dummy}"
-TAG="${TAG:-d12_baseline}"            # tag of the base checkpoint
-SFT_TAG="${SFT_TAG:-$TAG}"             # tag of the SFT checkpoint
-SKIP_PRETRAIN="${SKIP_PRETRAIN:-}"     # set to 1 to reuse an existing base checkpoint $TAG (data, tokenizer, pretraining skipped)
-SAVE_EVERY="${SAVE_EVERY:-500}"        # pretraining checkpoint every N steps, so a timeout can resume
-RESUME_STEP="${RESUME_STEP:--1}"       # resume pretraining from this saved step (-1 = from scratch)
-DBS="${DBS:-32}"                       # per-GPU micro-batch; 16 or 8 if out of memory (effective batch unchanged)
-RUNNER_NAME="${RUNNER_NAME:-runs/experiment.sh}"
-mkdir -p "$NANOCHAT_BASE_DIR"
+TAG="${TAG:-final}"                    # tag of the checkpoints of every stage
+OUT="${OUT:-submission}"
+DBS="${DBS:-32}"                       # sequences per GPU and micro-batch: lower it if out of memory (same FLOPs)
 
-# Python environment (uv)
+# The recipe
+DATA_CONFIG="${DATA_CONFIG:-configs/data/submission.json}"
+DEPTH="${DEPTH:-14}"                   # 14 layers x 896
+PT_MIX="${PT_MIX:-configs/mixtures/d14_web_math_code_33_33_33.json}"
+PT_STEPS="${PT_STEPS:-4666}"           # length of the learning rate, momentum and weight decay schedules
+PT_STOP="${PT_STOP:-3000}"             # pretraining ends here, to leave budget for the SFT
+SFT1_MIX="${SFT1_MIX:-tinygsm_xl:2,magicoder:1,smoltalk_py:1,metamath_new:2,metamath_bwd:1}"   # source:passes
+SFT2_MIX="${SFT2_MIX:-gsm8k:3,gsm8k_short:2,mbpp:4,tinygsm_xl:0.05}"
+RL_TOKENS="${RL_TOKENS:-1e7}"          # for math, and the same for code
+
+mkdir -p "$NANOCHAT_BASE_DIR" results
 command -v uv &> /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
 [ -d ".venv" ] || uv venv
-uv sync --extra gpu
+uv sync --extra "${TORCH_EXTRA:-gpu}"  # cpu on a laptop
 source .venv/bin/activate
 
 if [ "$NPROC" -gt 1 ]; then LAUNCH="torchrun --standalone --nproc_per_node=$NPROC -m"; SEP="--"; else LAUNCH="python -m"; SEP=""; fi
 
-if [ -z "$SKIP_PRETRAIN" ]; then
-# -----------------------------------------------------------------------------
-# Data, built with the standard pipeline (dedup + decontamination + manifests), see configs/data/baseline.json:
-# pretraining: FineWeb web text. d12 at a 12:1 data:param ratio trains on ~1.3B tokens; the packing crops ~35% of
-# tokens, so we need ~2B tokens of documents ~ 4 shards (~0.7B tokens and ~2GB each).
-# SFT: GSM8K-train, MBPP (non-test splits), 21K TinyGSM problems, 46K SmolTalk conversations.
-if [ "$RESUME_STEP" = "-1" ]; then   # already done when resuming
-python -m scripts.prepare_data --config configs/data/baseline.json
+# Step 1: data (download, filters of my_filters.py, deduplication, decontamination)
+python -m scripts.prepare_data --config "$DATA_CONFIG"
+python -m scripts.prepare_data --rl
 
-# Tokenizer: the fixed one (BPE, 32K vocab, ~2B characters of fineweb), the same for every team (CPU, free)
+# Step 2: tokenizer (fixed)
 python -m scripts.tok_train
-fi
 
-# -----------------------------------------------------------------------------
-# Pretraining: d12 (110M scaling params), context 1024, nanochat's compute-optimal 12 tokens/param
-$LAUNCH scripts.base_train $SEP \
-    --depth=12 --max-seq-len=1024 --window-pattern=L \
-    --mixture=configs/mixtures/baseline.json \
-    --num-iterations=2520 \
-    --device-batch-size=$DBS \
-    --save-every=$SAVE_EVERY --resume-from-step=$RESUME_STEP \
-    --model-tag=$TAG --run=$WANDB_RUN
+# Step 3: pretraining
+$LAUNCH scripts.base_train $SEP --model-tag="$TAG" --run="$WANDB_RUN" \
+    --depth="$DEPTH" --max-seq-len=1024 --window-pattern=L --mixture="$PT_MIX" \
+    --num-iterations="$PT_STEPS" --stop-at-step="$PT_STOP" --batch-size=512 --device-batch-size="$DBS"
 
-fi
+# Step 4: SFT stage 1, learn to solve problems. Keeps the optimizer state of the pretraining.
+$LAUNCH scripts.chat_sft $SEP --model-tag="$TAG" --output-tag="$TAG-stage1" --run="$WANDB_RUN" \
+    --mixture="$SFT1_MIX" --init-lr-frac=0.8 --batch-size=512 --device-batch-size="$DBS" --val-every=-1
 
-# -----------------------------------------------------------------------------
-# SFT: math (GSM8K train, with calculator tool calls), code (MBPP train, ~20K TinyGSM Python solutions),
-# and a bit of general chat
-$LAUNCH scripts.chat_sft $SEP \
-    --model-tag=$TAG --output-tag=$SFT_TAG \
-    --mixture="gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1" \
-    --device-batch-size=$DBS \
-    --val-every=0 --save-every=25 \
-    --run=$WANDB_RUN
+# Step 5: SFT stage 2, about 100 small steps in the format of the calculator problems
+$LAUNCH scripts.chat_sft $SEP --source=sft --model-tag="$TAG-stage1" --output-tag="$TAG" --run="$WANDB_RUN" \
+    --mixture="$SFT2_MIX" --init-lr-frac=0.3 --unembedding-lr=0.008 --batch-size=128 --device-batch-size="$DBS" --val-every=-1
 
-# -----------------------------------------------------------------------------
-# Evaluate on the validation suite (greedy decoding) + full budget report
-$LAUNCH scripts.evaluate $SEP --model sft:$SFT_TAG --output results/${SFT_TAG}.json
+# Step 6: RL (fixed algorithm and problems)
+$LAUNCH scripts.chat_rl $SEP --model-tag="$TAG" --math-tokens="$RL_TOKENS" --code-tokens="$RL_TOKENS" --run="$WANDB_RUN"
 
-# Package it like a submission (then fill in submission/data_card.json)
-python -m scripts.make_submission --model sft:$SFT_TAG --runner $RUNNER_NAME --out submission_$SFT_TAG
+# Step 7: package the model, then evaluate the package on the validation suite, like the graders
+python -m scripts.make_submission --model "rl:$TAG" --runner runs/experiment.sh --data-card configs/data_card.json --out "$OUT"
+python -m scripts.check_flops --depth "$DEPTH"
+$LAUNCH scripts.evaluate $SEP --submission "$OUT" --output "results/$TAG.json" --save-outputs "results/$TAG.jsonl"

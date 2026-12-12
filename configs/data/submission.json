@@ -1,0 +1,48 @@
+{
+  "comment": "The sources of the submitted model (runs/experiment.sh). Filters: my_filters.py.",
+  "pretrain": {
+    "fineweb": {
+      "registry": "fineweb",
+      "num_shards": 4
+    },
+    "finemath": {
+      "registry": "finemath",
+      "num_shards": 8
+    },
+    "codeparrot_all": {
+      "registry": "codeparrot",
+      "num_shards": 10
+    }
+  },
+  "sft": {
+    "gsm8k": {
+      "registry": "gsm8k"
+    },
+    "gsm8k_short": {
+      "registry": "gsm8k",
+      "filter": "my_filters:gsm8k_short"
+    },
+    "mbpp": {
+      "registry": "mbpp"
+    },
+    "tinygsm_xl": {
+      "registry": "tinygsm",
+      "max_docs": 700000
+    },
+    "magicoder": {
+      "registry": "magicoder"
+    },
+    "smoltalk_py": {
+      "registry": "smoltalk",
+      "filter": "my_filters:smoltalk_python"
+    },
+    "metamath_new": {
+      "registry": "metamathqa",
+      "filter": "my_filters:metamath_forward_new"
+    },
+    "metamath_bwd": {
+      "registry": "metamathqa",
+      "filter": "my_filters:metamath_backward"
+    }
+  }
+}

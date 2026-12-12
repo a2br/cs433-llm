@@ -1,0 +1,18 @@
+{
+  "team": "ghost-summoners",
+  "sources": [
+    {"name": "fineweb", "how_used": "pretraining: general web text, one third of the mixture (about 56% of the tokens trained on, see notes)"},
+    {"name": "finemath", "how_used": "pretraining: math web pages, one third of the mixture (about 34% of the tokens trained on)"},
+    {"name": "codeparrot_all", "how_used": "pretraining: Python files, one third of the mixture (about 10% of the tokens trained on)"},
+    {"name": "tinygsm_xl", "how_used": "SFT stage 1, 2 passes: word problems solved in Python. SFT stage 2, 0.05 pass, so that Python is not forgotten"},
+    {"name": "metamath_new", "how_used": "SFT stage 1, 2 passes: word problems solved in words"},
+    {"name": "metamath_bwd", "how_used": "SFT stage 1, 1 pass: the same kind of problems asked backwards (the answer is given, find a missing number)"},
+    {"name": "magicoder", "how_used": "SFT stage 1, 1 pass: general Python exercises"},
+    {"name": "smoltalk_py", "how_used": "SFT stage 1, 1 pass: short Python functions"},
+    {"name": "gsm8k", "how_used": "SFT source: stage 2, 3 passes, the only source with calculator calls. RL source: the fixed math problems"},
+    {"name": "gsm8k_short", "how_used": "SFT stage 2, 2 passes: GSM8K solutions with one or two calculator calls, to teach the model to stop after the answer"},
+    {"name": "mbpp", "how_used": "SFT source: stage 2, 4 passes, the format of mbpp_easy. RL source: the fixed code problems"},
+    {"name": "tinygsm", "how_used": "RL source: the fixed code problems"}
+  ],
+  "notes": "Every source is a dataset of the catalog, built with the standard pipeline (deduplication, then decontamination against data/val). The selection uses rules only (my_filters.py), no model, so C_data = 0. gsm8k_short keeps the GSM8K solutions with at most 2 calculator calls. smoltalk_py keeps the single-turn SmolTalk requests answered with one Python function. metamath_new drops the questions with an unknown variable, the answers with calculator calls written as text, and the questions that are GSM8K train problems word for word, because RL trains on those. metamath_bwd keeps only the questions with an unknown variable; they are rewritten from GSM8K train problems, never from the test split. Pretraining mixes the three sources in equal shares of the tokens read. A document longer than 1024 tokens only contributes its beginning, so the shares of the tokens trained on are about 56 / 34 / 10. Pretraining stops at step 3000 of a 4666-step schedule, to leave budget for the SFT."
+}
