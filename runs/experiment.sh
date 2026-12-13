@@ -63,5 +63,5 @@ $LAUNCH scripts.chat_rl $SEP --model-tag="$TAG" --math-tokens="$RL_TOKENS" --cod
 
 # Step 7: package the model, then evaluate the package on the validation suite, like the graders
 python -m scripts.make_submission --model "rl:$TAG" --runner runs/experiment.sh --data-card configs/data_card.json --out "$OUT"
-python -m scripts.check_flops --depth "$DEPTH"
+NANOCHAT_ATTN=sdpa python -m scripts.check_flops --depth "$DEPTH"   # runs on CPU, where FA3 has no kernel
 $LAUNCH scripts.evaluate $SEP --submission "$OUT" --output "results/$TAG.json" --save-outputs "results/$TAG.jsonl"
