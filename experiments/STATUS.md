@@ -63,7 +63,8 @@ always in the order mbpp_easy / python_math / arithmetic / gsm8k_easy (%). "2 ru
    methodology doc was restructured this way on 2026-12-13 after a cold review. The caveats (step 1 changes size, text and stopping
    point together; the round 11 rule not followed; H4's second run an exception; the stopping point chosen during step 2; dozens of
    pipelines on one validation set) are in Section VIII and Appendix D.
-6. Open: where the submitted model (1.1 GB, over GitHub's 100 MB limit) is hosted, and its link in `README.md`.
+6. The package (1.1 GB, over GitHub's 100 MB limit) is on Hugging Face, `dbr/cs433-teach-the-math` (public, uploaded 2026-12-14), linked
+   in `README.md`. Open: the GitHub repo is private, so graders cannot open the commit link yet.
 
 ## The path
 
