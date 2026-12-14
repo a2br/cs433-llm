@@ -1,7 +1,8 @@
 #!/bin/bash
 # =============================================================================
-# Pretraining-mix proxy: d8 at 20 tokens/param on a mixture, then the V0 SFT recipe and the validation suite.
-# Used by experiments/pt-p1-mix.md. Only MIX changes between runs of one comparison.
+# Pretraining runs of the experiments: a model of DEPTH layers on a mixture, then a readout SFT (default: the V0 recipe)
+# and the validation suite. First the d8 proxy of experiments/pt-p1-mix.md (only MIX changes within a comparison); later
+# the 12- and 14-layer models, among them d14-333, the pretrained model of the submitted one (experiments/RUNS.md).
 #
 #   tools/kuma-submit --runner runs/pt_proxy.sh --after <prep job> TAG=p1a-web MIX=configs/mixtures/baseline.json
 #

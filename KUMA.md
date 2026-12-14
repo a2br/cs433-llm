@@ -75,10 +75,10 @@ Only pretraining can resume, and only from a checkpoint saved with `--save-every
 
 ```bash
 ssh kuma ls /scratch/\$USER/nanochat/base_checkpoints/<tag>/     # last saved step
-tools/kuma-submit --runner runs/experiment.sh TAG=<tag> RESUME_STEP=<step>
+tools/kuma-submit --runner runs/pt_proxy.sh TAG=<tag> RESUME=<step> MIX=... DEPTH=... ITERS=... BATCH=... SAVE_EVERY=...   # same values as the first job
 ```
 
-(`runs/baseline.sh` saves only at the end, so give it enough `--time`.)
+(`runs/baseline.sh` and `runs/experiment.sh`, the rebuild of the submitted model, save only at the end: give them enough `--time`, 16 h for the rebuild, which took about 7 h.)
 
 ## Share a run with the team
 
@@ -94,7 +94,7 @@ tools/kuma-share --list                                          # what is share
 It copies the last step only (model + meta; optimizer with `--optim`) into `/work/cs-433/ghost-summoners/`
 (`ckpt/{base,chatsft,chatrl}/<tag>/`, `results/<jobid>/`), adds a line to `INDEX.tsv` and restores the team's ACL mask.
 What each tag is (shape, steps, mixtures, RL tokens, parent): `experiments/RUNS.md`, also at
-`/work/cs-433/ghost-summoners/RUNS.md`; refresh both with `tools/kuma-runs --write` after new runs or shares.
+`/work/cs-433/ghost-summoners/RUNS.md`; `tools/kuma-runs --write` refreshes both (it writes to the team folder: only on request).
 To use a shared checkpoint, copy it into your own base dir: `rsync -a /work/cs-433/ghost-summoners/ckpt/chatsft/<tag> /scratch/$USER/nanochat/chatsft_checkpoints/`.
 
 The team folder: `/work/cs-433` belongs to `hpc-courses-cs-433`, i.e. the whole course, so never open a folder there with

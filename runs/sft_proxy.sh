@@ -1,7 +1,8 @@
 #!/bin/bash
 # =============================================================================
-# SFT-only proxy: SFT (and optionally RL) on existing base checkpoints, then the validation suite.
-# Used by experiments/post-sft-scout.md. One variant per job, looped over BASES (paired seeds).
+# Post-training runs of the experiments: SFT (one or two stages) and optionally RL on existing base checkpoints, then the
+# validation suite. First used by experiments/post-sft-scout.md; later for every SFT variant, the submitted model's
+# included (experiments/RUNS.md). One variant per job, looped over BASES.
 #
 #   tools/kuma-submit --runner runs/sft_proxy.sh --time 01:00:00 VARIANT=ref SFT_MIX=gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1
 #
