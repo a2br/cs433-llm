@@ -1,0 +1,153 @@
+run,tag,domain,last_step,mean_reward
+10M,d14-333-s3000-pyfirstmmb-st2-r1,math,50,0.6542
+10M,d14-333-s3000-pyfirstmmb-st2-r1,math,100,0.6844
+10M,d14-333-s3000-pyfirstmmb-st2-r1,math,150,0.7147
+10M,d14-333-s3000-pyfirstmmb-st2-r1,math,200,0.7326
+10M,d14-333-s3000-pyfirstmmb-st2-r1,math,250,0.7366
+10M,d14-333-s3000-pyfirstmmb-st2-r1,math,300,0.7394
+10M,d14-333-s3000-pyfirstmmb-st2-r1,math,350,0.7715
+10M,d14-333-s3000-pyfirstmmb-st2-r1,math,400,0.7046
+10M,d14-333-s3000-pyfirstmmb-st2-r1,math,420,0.6828
+10M,d14-333-s3000-pyfirstmmb-st2-r1,code,50,0.4673
+10M,d14-333-s3000-pyfirstmmb-st2-r1,code,100,0.5266
+10M,d14-333-s3000-pyfirstmmb-st2-r1,code,150,0.5601
+10M,d14-333-s3000-pyfirstmmb-st2-r1,code,200,0.6102
+10M,d14-333-s3000-pyfirstmmb-st2-r1,code,250,0.6319
+10M,d14-333-s3000-pyfirstmmb-st2-r1,code,300,0.6663
+10M,d14-333-s3000-pyfirstmmb-st2-r1,code,350,0.6772
+10M,d14-333-s3000-pyfirstmmb-st2-r1,code,400,0.6617
+10M,d14-333-s3000-pyfirstmmb-st2-r1,code,420,0.6689
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,50,0.6554
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,100,0.684
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,150,0.7066
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,200,0.7333
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,250,0.7382
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,300,0.732
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,350,0.7283
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,400,0.4844
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,450,0.0948
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,500,0.0179
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,550,0.0153
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,600,0.0149
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,650,0.0139
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,700,0.0163
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,750,0.03
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,800,0.1392
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,850,0.332
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,900,0.3932
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,950,0.4155
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,1000,0.4779
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,1050,0.4918
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,1100,0.483
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,1150,0.5171
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,1200,0.5159
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,1250,0.5223
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,1300,0.5653
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,1350,0.5436
+30M,d14-333-s3000-pyfirstmmb-st2-r3,math,1391,0.5028
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,50,0.4711
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,100,0.5201
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,150,0.5655
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,200,0.6135
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,250,0.6317
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,300,0.6837
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,350,0.7062
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,400,0.637
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,450,0.4145
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,500,0.2531
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,550,0.2068
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,600,0.2459
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,650,0.3013
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,700,0.3689
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,750,0.4646
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,800,0.5208
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,850,0.5992
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,900,0.6174
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,950,0.6178
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,1000,0.6263
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,1050,0.6671
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,1100,0.6681
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,1150,0.6717
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,1200,0.7053
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,1250,0.6342
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,1300,0.6884
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,1350,0.6724
+30M,d14-333-s3000-pyfirstmmb-st2-r3,code,1391,0.692
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,math,50,0.6197
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,math,100,0.6481
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,math,150,0.6633
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,math,200,0.6855
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,math,250,0.6989
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,math,300,0.6889
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,math,350,0.7356
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,math,400,0.6752
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,math,420,0.6771
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,code,50,0.4609
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,code,100,0.5007
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,code,150,0.537
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,code,200,0.5832
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,code,250,0.6047
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,code,300,0.6374
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,code,350,0.6507
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,code,400,0.6399
+G 10M,d14-333-s3000-pyfirstmm-st2-r1,code,420,0.6313
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,50,0.6225
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,100,0.6597
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,150,0.6651
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,200,0.6911
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,250,0.6936
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,300,0.6884
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,350,0.716
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,400,0.6566
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,450,0.6037
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,500,0.4855
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,550,0.2241
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,600,0.0448
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,650,0.0175
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,700,0.0167
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,750,0.0181
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,800,0.0138
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,850,0.0123
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,900,0.0146
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,950,0.0125
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,1000,0.0129
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,1050,0.0158
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,1100,0.0163
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,1150,0.0158
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,1200,0.0144
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,1250,0.0136
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,1300,0.0161
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,1350,0.0161
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,1400,0.0171
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,1450,0.0141
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,math,1467,0.0197
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,50,0.4641
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,100,0.5082
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,150,0.5396
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,200,0.584
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,250,0.6153
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,300,0.6588
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,350,0.6818
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,400,0.6712
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,450,0.6721
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,500,0.6513
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,550,0.5318
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,600,0.2651
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,650,0.1809
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,700,0.1888
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,750,0.1718
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,800,0.2262
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,850,0.2556
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,900,0.2878
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,950,0.2585
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,1000,0.2977
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,1050,0.3431
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,1100,0.3154
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,1150,0.3416
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,1200,0.3786
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,1250,0.3764
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,1300,0.3803
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,1350,0.3934
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,1400,0.3669
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,1450,0.4184
+G 30M,d14-333-s3000-pyfirstmm-st2-r3,code,1467,0.422
