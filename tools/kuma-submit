@@ -4,7 +4,7 @@
 #   tools/kuma-submit [options] [VAR=VAL ...]
 #
 #   tools/kuma-submit TAG=v0 WANDB_RUN=v0-baseline
-#   tools/kuma-submit --runner runs/experiment.sh --time 03:00:00 SKIP_PRETRAIN=1 TAG=v0 SFT_TAG=sft-v1-a1
+#   tools/kuma-submit --runner runs/experiment.sh --time 16:00:00 NANOCHAT_BASE_DIR=/scratch/<user>/rebuild
 #
 # Options:
 #   --runner PATH   runner script (default runs/baseline.sh)

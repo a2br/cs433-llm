@@ -1,0 +1,80 @@
+{
+  "comment": "best-model branch (experiments/best-model.md). post_sft.json plus: codeparrot_all (all 10 files, for d14), codeparrot_fn (P2 filter), smoltalk_nm (no math). Shared names keep their specs, so jobs on older configs do not rebuild them. Round 2: smoltalk_st (stricter no-math), gsm8k_short (<= 2 calculator calls). Round 4: gsm8k_1c (exactly 1 calculator call). Round 5: tinygsm_xl (the whole first TinyGSM shard). Round 7: tinygsm_inv (TinyGSM inverse questions).",
+  "pretrain": {
+    "fineweb": {
+      "registry": "fineweb",
+      "num_shards": 4
+    },
+    "finemath": {
+      "registry": "finemath",
+      "num_shards": 8
+    },
+    "codeparrot": {
+      "registry": "codeparrot",
+      "num_shards": 4
+    },
+    "codeparrot_all": {
+      "registry": "codeparrot",
+      "num_shards": 10
+    },
+    "codeparrot_fn": {
+      "registry": "codeparrot",
+      "num_shards": 10,
+      "filter": "my_filters:code_functions"
+    }
+  },
+  "sft": {
+    "gsm8k": {
+      "registry": "gsm8k"
+    },
+    "mbpp": {
+      "registry": "mbpp"
+    },
+    "tinygsm": {
+      "registry": "tinygsm",
+      "max_docs": 21000
+    },
+    "smoltalk": {
+      "registry": "smoltalk",
+      "max_docs": 46000
+    },
+    "tinygsm_xl": {
+      "registry": "tinygsm",
+      "max_docs": 700000
+    },
+    "tinygsm_l": {
+      "registry": "tinygsm",
+      "max_docs": 100000
+    },
+    "metamathqa": {
+      "registry": "metamathqa",
+      "max_docs": 100000
+    },
+    "magicoder": {
+      "registry": "magicoder"
+    },
+    "smoltalk_nm": {
+      "registry": "smoltalk",
+      "max_docs": 46000,
+      "filter": "my_filters:smoltalk_no_math"
+    },
+    "smoltalk_st": {
+      "registry": "smoltalk",
+      "max_docs": 46000,
+      "filter": "my_filters:smoltalk_no_math_strict"
+    },
+    "gsm8k_short": {
+      "registry": "gsm8k",
+      "filter": "my_filters:gsm8k_short"
+    },
+    "gsm8k_1c": {
+      "registry": "gsm8k",
+      "filter": "my_filters:gsm8k_one_call"
+    },
+    "tinygsm_inv": {
+      "registry": "tinygsm",
+      "max_docs": 700000,
+      "filter": "my_filters:tinygsm_inverse"
+    }
+  }
+}

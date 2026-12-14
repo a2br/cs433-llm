@@ -129,7 +129,7 @@ class TaskMixture(Task):
     Fun trick: if you wish to oversample any task, just pass it in multiple times in the list.
     """
 
-    def __init__(self, tasks, **kwargs):
+    def __init__(self, tasks, seed=42, **kwargs):
         super().__init__(**kwargs)
         # tasks is a list of Task objects
         self.tasks = tasks
@@ -138,7 +138,7 @@ class TaskMixture(Task):
         self.starts = np.cumsum([0] + self.lengths) # conversation i of the concatenated tasks is in task searchsorted(starts, i)
         # Deterministically shuffle to mix tasks throughout training (kept as a compact array)
         order = list(range(self.num_conversations))
-        random.Random(42).shuffle(order)
+        random.Random(seed).shuffle(order)
         self.order = np.array(order, dtype=np.int64)
 
     def num_examples(self):

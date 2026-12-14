@@ -62,6 +62,7 @@ parser.add_argument("--embedding-lr", type=float, default=None, help="learning r
 parser.add_argument("--unembedding-lr", type=float, default=None, help="learning rate for unembedding parameters (Adam) (default: inherit from pretrain)")
 parser.add_argument("--matrix-lr", type=float, default=None, help="learning rate for matrix parameters (Muon) (default: inherit from pretrain)")
 parser.add_argument("--init-lr-frac", type=float, default=0.8, help="initial LR as fraction of base LR")
+parser.add_argument("--weight-decay", type=float, default=None, help="Muon weight decay (default: keep the value in the loaded optimizer state, i.e. the pretraining decay at that step, 0 without a state)")
 parser.add_argument("--warmup-ratio", type=float, default=0.0, help="ratio of iterations for LR warmup")
 parser.add_argument("--warmdown-ratio", type=float, default=0.5, help="ratio of iterations for LR warmdown")
 parser.add_argument("--final-lr-frac", type=float, default=0.0, help="final LR as fraction of initial LR")
@@ -72,9 +73,13 @@ parser.add_argument("--val-every", type=int, default=0, help="score on the valid
 parser.add_argument("--val-max-problems", type=int, default=400, help="number of validation-suite problems used during training (random subset)")
 parser.add_argument("--val-suite", type=str, default="data/val", help="validation suite directory")
 parser.add_argument("--save-every", type=int, default=-1, help="save a checkpoint every N steps (-1 = only at the end)")
+# Loss
+parser.add_argument("--prompt-loss-weight", type=float, default=0.0, help="loss weight of the user tokens (assistant tokens have 1, calculator outputs 0). Same FLOPs.")
 # Data mixture
 parser.add_argument("--mixture", type=str, default="gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1", help="SFT mixture over built SFT sources, see tasks/registry.py")
+parser.add_argument("--data-seed", type=int, default=42, help="order of the SFT training rows (42: the default order)")
 args = parser.parse_args()
+assert 0.0 <= args.prompt_loss_weight <= 1.0
 user_config = vars(args).copy()
 # -----------------------------------------------------------------------------
 
@@ -142,7 +147,8 @@ print0(f"Total batch size {total_batch_size:,} => gradient accumulation steps: {
 token_bytes = get_token_bytes(device=device)
 
 # Initialize the Optimizer (combined MuonAdamW: Muon for matrix params, AdamW for rest)
-# Note that pretraining ramps weight_decay to zero by end of pretraining, so SFT continues with zero
+# weight_decay=0 here, but loading the optimizer state below brings back the pretraining value of that step (d14-333: 0.167 at step
+# 1000, 0.053 at step 3000, 0 at the end). --weight-decay overrides it.
 optimizer = model.setup_optimizer(unembedding_lr=args.unembedding_lr, embedding_lr=args.embedding_lr, matrix_lr=args.matrix_lr, weight_decay=0.0)
 
 # Optionally warm-start optimizer from pretrained checkpoint (momentum buffers etc.)
@@ -162,6 +168,11 @@ if args.load_optimizer:
     else:
         print0("WARNING: optimizer checkpoint not found, starting with fresh optimizer (slightly worse)")
 
+for group in optimizer.param_groups:
+    if group["kind"] == "muon" and args.weight_decay is not None:
+        group["weight_decay"] = args.weight_decay
+print0(f"Muon weight decay: {sorted({group['weight_decay'] for group in optimizer.param_groups if group['kind'] == 'muon'})}")
+
 # GradScaler for fp16 training (bf16/fp32 don't need it)
 scaler = torch.amp.GradScaler() if COMPUTE_DTYPE == torch.float16 else None
 if scaler is not None:
@@ -173,7 +184,7 @@ for group in optimizer.param_groups:
     group["initial_lr"] = group["lr"]
 
 # SFT data mixture and DataLoader
-train_dataset, val_dataset, mixture_desc = build_sft_mixture(args.mixture)
+train_dataset, val_dataset, mixture_desc = build_sft_mixture(args.mixture, seed=args.data_seed)
 print0(f"Training mixture: {len(train_dataset):,} rows: {mixture_desc}")
 print0(f"Held-out val mixture (for val bpb): {len(val_dataset):,} rows")
 
@@ -191,6 +202,17 @@ GreedySolver = load_solver_class("solvers/default.py")
 last_step = False # we will toggle this to True when we reach the end of the training dataset
 approx_progress = 0.0 # will go from 0 to 1 over the course of the epoch
 current_epoch = 1 # track epoch for logging
+output_start, output_end = tokenizer.encode_special("<|output_start|>"), tokenizer.encode_special("<|output_end|>")
+def loss_weights(ids, mask, prompt_weight):
+    """Per-token loss weights: 1 for assistant tokens, prompt_weight for user turns, 0 for BOS and calculator outputs."""
+    weights, in_output = [], False
+    for token, m in zip(ids, mask):
+        in_output = in_output or token == output_start
+        weights.append(1.0 if m else 0.0 if in_output or token == bos_id else prompt_weight)
+        in_output = in_output and token != output_end
+    return weights
+
+bos_id = tokenizer.get_bos_token_id()
 def sft_data_generator_bos_bestfit(split, buffer_size=100):
     """
     BOS-aligned dataloader for SFT with bestfit-pad packing.
@@ -222,6 +244,8 @@ def sft_data_generator_bos_bestfit(split, buffer_size=100):
             # truncate to the row capacity: a longer conversation would never fit in a row, and once the buffer
             # is full of such conversations every row would be pure padding (NaN loss, no progress)
             ids, mask = tokenizer.render_conversation(conversation, max_tokens=row_capacity)
+            if split == "train" and args.prompt_loss_weight > 0:
+                mask = loss_weights(ids, mask, args.prompt_loss_weight)
             conv_buffer.append((ids, mask))
             cursor += ddp_world_size
             if cursor >= dataset_size:
@@ -302,7 +326,7 @@ def sft_data_generator_bos_bestfit(split, buffer_size=100):
         # Apply the loss mask from render_conversation (mask=1 for assistant completions,
         # mask=0 for user prompts, BOS, special tokens, tool outputs). mask[1:] aligns
         # with targets (shifted by 1). Unmasked positions get -1 (ignore_index).
-        mask_tensor = torch.tensor(mask_rows, dtype=torch.int8)
+        mask_tensor = torch.tensor(mask_rows, dtype=torch.float32)
         mask_targets = mask_tensor[:, 1:].to(device=device)
         targets[mask_targets == 0] = -1
 
@@ -312,7 +336,10 @@ def sft_data_generator_bos_bestfit(split, buffer_size=100):
             if content_len < row_capacity:
                 targets[i, content_len-1:] = -1
 
-        yield inputs, targets
+        if split == "train":
+            yield inputs, targets, mask_targets * (targets != -1)
+        else:
+            yield inputs, targets
 
 train_loader = sft_data_generator_bos_bestfit("train")
 build_val_loader = lambda: sft_data_generator_bos_bestfit("val")
@@ -338,7 +365,7 @@ def get_muon_momentum(it):
 
 # -----------------------------------------------------------------------------
 # Training loop
-x, y = next(train_loader) # prefetch the very first batch of data
+x, y, w = next(train_loader) # prefetch the very first batch of data
 min_val_bpb = float("inf")
 smooth_train_loss = 0 # EMA of training loss
 ema_beta = 0.9 # EMA decay factor
@@ -424,14 +451,17 @@ while True:
     synchronize()
     t0 = time.time()
     for micro_step in range(grad_accum_steps):
-        loss = model(x, y)
+        if 0 < args.prompt_loss_weight < 1:
+            loss = (model(x, y, loss_reduction="none") * w.view(-1)).sum() / w.sum().clamp_min(1.0)
+        else: # all supervised tokens weigh the same
+            loss = model(x, y)
         train_loss = loss.detach() # for logging
         loss = loss / grad_accum_steps # each .backward() is a grad sum => normalize loss here
         if scaler is not None:
             scaler.scale(loss).backward()
         else:
             loss.backward()
-        x, y = next(train_loader) # prefetch the next batch while the GPU is busy with forward/backward
+        x, y, w = next(train_loader) # prefetch the next batch while the GPU is busy with forward/backward
         progress = min(max(progress, approx_progress), 1.0) # only increase progress monotonically (the loader prefetches, so clamp at 1)
     # step the optimizer
     lrm = get_lr_multiplier(progress)

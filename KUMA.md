@@ -10,9 +10,10 @@ Never put personal GitHub credentials, `gh` logins or SSH agent forwarding on Ku
 | Data, tokenizer, checkpoints | `/scratch/$USER/nanochat` (`NANOCHAT_BASE_DIR`). **Files older than 30 days are deleted.** |
 | Logs | `~/cs433-llm/logs/<name>-<jobid>.out` |
 | Results JSON + status | `~/cs433-llm/results/<jobid>/`, copied to `kuma-results/<jobid>/` on your laptop |
-| Shared with the team | `/work/cs-433/<team>/` (keeper checkpoints, prepared data, results) |
+| Shared with the team | `/work/cs-433/ghost-summoners/` (keeper checkpoints, prepared data, results; debierre, yqian, gfischer by ACL) |
 
-Limits (checked 2026-11-28): 24 h per job, 4 GPUs per user at once, L40S with 45 GB usable.
+Limits (checked 2026-12-07): 24 h per job, L40S with 45 GB usable. The `academic` QOS lists 4 GPUs per user, but the limit of the `l40s`
+partition (400) takes precedence: 8 jobs ran at once.
 The baseline takes ~3–3.5 h on one L40S (estimate; the A100 figure is 1.7 h).
 
 ## One-time setup
@@ -74,18 +75,37 @@ Only pretraining can resume, and only from a checkpoint saved with `--save-every
 
 ```bash
 ssh kuma ls /scratch/\$USER/nanochat/base_checkpoints/<tag>/     # last saved step
-tools/kuma-submit --runner runs/experiment.sh TAG=<tag> RESUME_STEP=<step>
+tools/kuma-submit --runner runs/pt_proxy.sh TAG=<tag> RESUME=<step> MIX=... DEPTH=... ITERS=... BATCH=... SAVE_EVERY=...   # same values as the first job
 ```
 
-(`runs/baseline.sh` saves only at the end, so give it enough `--time`.)
+(`runs/baseline.sh` and `runs/experiment.sh`, the rebuild of the submitted model, save only at the end: give them enough `--time`, 16 h for the rebuild, which took about 7 h.)
 
-## Keep checkpoints off /scratch
+## Share a run with the team
+
+Nothing is shared by default: checkpoints stay in your `/scratch` (deleted after 30 days), logs and results in your home.
+To keep a run and make it available to the team, run from your laptop:
 
 ```bash
-ssh kuma 'mkdir -p /work/cs-433/<team>/ckpt && rsync -a /scratch/$USER/nanochat/chatsft_checkpoints/<tag> /work/cs-433/<team>/ckpt/'
+tools/kuma-share d14-333-cgnm 5136165 --note "final pipeline"   # final SFT/RL checkpoints of the tag + the job's log, results, completions
+tools/kuma-share --stage base --optim d14-333                    # a base checkpoint with optimizer, to resume pretraining
+tools/kuma-share --list                                          # what is shared (INDEX.tsv) and the folder size
 ```
 
-Whoever creates `/work/cs-433/<team>` runs `chmod g+rwxs` on it, so all three of us can write there.
+It copies the last step only (model + meta; optimizer with `--optim`) into `/work/cs-433/ghost-summoners/`
+(`ckpt/{base,chatsft,chatrl}/<tag>/`, `results/<jobid>/`), adds a line to `INDEX.tsv` and restores the team's ACL mask.
+What each tag is (shape, steps, mixtures, RL tokens, parent): `experiments/RUNS.md`, also at
+`/work/cs-433/ghost-summoners/RUNS.md`; `tools/kuma-runs --write` refreshes both (it writes to the team folder: only on request).
+To use a shared checkpoint, copy it into your own base dir: `rsync -a /work/cs-433/ghost-summoners/ckpt/chatsft/<tag> /scratch/$USER/nanochat/chatsft_checkpoints/`.
+
+The team folder: `/work/cs-433` belongs to `hpc-courses-cs-433`, i.e. the whole course, so never open a folder there with
+group permissions. Ours was created private, with the teammates added by ACL:
+
+```bash
+ssh kuma 'mkdir -p /work/cs-433/<team> && chmod 2700 /work/cs-433/<team> && setfacl -m u:<a>:rwx,u:<b>:rwx -m d:u:<a>:rwx,d:u:<b>:rwx /work/cs-433/<team>'
+```
+
+Copying by hand (`cp`, `rsync -a`) keeps the source modes, which can zero the ACL mask (teammates see `#effective:---`):
+then run `setfacl -R -m m::rwx` on what you copied.
 
 ## Out of GPU memory
 

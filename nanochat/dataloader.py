@@ -16,6 +16,8 @@ BOS-aligned bestfit packing (unchanged from nanochat):
    - 100% utilization (no padding)
 """
 
+import random
+
 import torch
 import pyarrow.parquet as pq
 
@@ -62,11 +64,26 @@ def _source_batches(name, split, resume_state, tokenizer_batch_size):
         epoch += 1
 
 
+def split_document(tokens, row_capacity, max_windows, bos_token, min_tail=64):
+    """
+    Cut a tokenized document (starting with BOS) into at most max_windows windows of at most row_capacity tokens, each
+    starting with BOS. A last window shorter than min_tail is dropped.
+    """
+    windows = [tokens[:row_capacity]]
+    start = row_capacity
+    while start < len(tokens) and len(windows) < max_windows:
+        chunk = tokens[start:start + row_capacity - 1]
+        if len(chunk) >= min_tail:
+            windows.append([bos_token] + chunk)
+        start += row_capacity - 1
+    return windows
+
+
 def tokenizing_distributed_data_loader_with_state_bos_bestfit(
     tokenizer, B, T, split, mixture,
     tokenizer_threads=4, tokenizer_batch_size=128,
     device="cuda", resume_state_dict=None,
-    buffer_size=1000
+    buffer_size=1000, max_doc_windows=1
 ):
     """
     BOS-aligned dataloader with Best-Fit Cropping over a mixture of sources.
@@ -78,6 +95,8 @@ def tokenizing_distributed_data_loader_with_state_bos_bestfit(
     1. From buffered docs, pick the LARGEST doc that fits entirely
     2. Repeat until no doc fits
     3. When nothing fits, crop a doc to fill remaining space exactly
+    A document longer than a row only ever contributes its beginning (step 3), and the tokens it loses still count in
+    the mixture shares. max_doc_windows > 1 splits it into up to that many rows of text instead (see split_document).
 
     Yields (inputs, targets, state_dict); state_dict can be passed back as resume_state_dict.
     """
@@ -97,6 +116,7 @@ def tokenizing_distributed_data_loader_with_state_bos_bestfit(
         source_tokens.update({k: v for k, v in resume_state_dict["tokens"].items() if k in source_tokens})
     bos_token = tokenizer.get_bos_token_id()
     doc_buffer = []
+    window_rng = random.Random(0)
 
     def refill_buffer():
         # pick the source that is most behind its target share of tokens
@@ -105,8 +125,14 @@ def tokenizing_distributed_data_loader_with_state_bos_bestfit(
         doc_batch, source_states[name] = next(iterators[name])
         token_lists = tokenizer.encode(doc_batch, prepend=bos_token, num_threads=tokenizer_threads)
         for tokens in token_lists:
-            doc_buffer.append(tokens)
-            source_tokens[name] += len(tokens)
+            if max_doc_windows <= 1:
+                doc_buffer.append(tokens)
+                source_tokens[name] += len(tokens)
+                continue
+            for window in split_document(tokens, row_capacity, max_doc_windows, bos_token):
+                # random position: the windows of one document should not fill consecutive rows
+                doc_buffer.insert(window_rng.randrange(len(doc_buffer) + 1), window)
+                source_tokens[name] += len(window)
 
     # Pre-allocate buffers once: layout is [inputs (B*T) | targets (B*T)]
     # This gives us contiguous views and a single HtoD transfer

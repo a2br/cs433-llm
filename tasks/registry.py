@@ -54,8 +54,9 @@ def mixture_sources(spec):
     return names
 
 
-def build_sft_mixture(spec):
-    """Parse an SFT mixture spec. Returns (train TaskMixture, val TaskMixture, description)."""
+def build_sft_mixture(spec, seed=42):
+    """Parse an SFT mixture spec. Returns (train TaskMixture, val TaskMixture, description).
+    seed orders the training mixture; the validation mixture keeps one order."""
     train_tasks, val_tasks, desc = [], [], []
     for part in spec.split(","):
         part = part.strip()
@@ -73,6 +74,6 @@ def build_sft_mixture(spec):
         if val is not None:
             val_tasks.append(val)
         desc.append(f"{name} x{epochs:g} ({len(train):,} rows)")
-    train_mixture = TaskMixture(train_tasks)
+    train_mixture = TaskMixture(train_tasks, seed=seed)
     val_mixture = TaskMixture(val_tasks) if val_tasks else TaskMixture([TaskView(train_tasks[0], 0, min(500, len(train_tasks[0])))])
     return train_mixture, val_mixture, ", ".join(desc)
