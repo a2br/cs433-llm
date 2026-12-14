@@ -1,6 +1,8 @@
 # Best model (branch `best-model`, off main)
 
-Live status: `STATUS.md`. Status: done 2026-12-01. **Final pipeline (d14 + `cgnm` SFT + RL 3e7): 25.15 at 99.8% of B** (V0: 8.00). Combines P1 (mix), the post-training scout (`claude/explore-post-train-819950`) and `experiments/failure-modes.md`.
+**History.** Superseded: the current model and next steps are in `STATUS.md`. Here: the first 14-layer recipes, up to 28.47.
+
+Live status: `STATUS.md`. Status: done 2026-12-01. **Final pipeline (d14 + `cgnm` SFT + RL 3e7): 25.15 at 99.8% of B** (V0: 8.00). Combines P1 (mix), the post-training scout (`post-sft-scout.md`) and `experiments/failure-modes.md`.
 
 ## Plan
 

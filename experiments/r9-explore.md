@@ -1,5 +1,7 @@
 # Round 9: exploring around G
 
+**History.** Superseded: the current model and next steps are in `STATUS.md`. H4, kept here, is the current model again since 2026-12-12 (it had been set aside for a day in favour of G).
+
 Written 2026-12-09, before any result. Index: `STATUS.md`. Freeze moved to ~Dec 11.
 
 Reference: G (`r8-breadth.md`), **46.41 ± 1.79** (45.14, 47.67), 8.8 / 77.8 / 62.0 / 37.1, 77.1% of B. Stages: pretraining 59.7%, SFT 15.8%,
@@ -162,3 +164,13 @@ on H4. On the same SFT checkpoint, 1e7 → 3e7 gave +7.57 (`x1400m2`), +1.99 (F)
 | Job | Name | Setup |
 |---|---|---|
 | 5267518 | h4-long | RL 3e7/3e7 from `d14-333-s3000-pyfirstmmb-st2`, tag `…-st2-r3`; submitted 2026-12-10, commit f21a9e9 |
+
+## Result: H4 with RL 3e7 (2026-12-11)
+
+| Run | Score | Subsets (change from 47.28) | % of B |
+|---|---|---|---|
+| `d14-333-s3000-pyfirstmmb-st2-r3` | 44.67 | 14.3 / 72.5 / 47.0 / 44.9 (+2.2 / +3.5 / −17.5 / +1.4) | 80.1 |
+
+- Math reward: first 10 math steps 0.636; lowest bin 0.014 (steps 601–650); last bin 0.503 (1351–1391). Code: first bin 0.471, lowest
+  0.207 (501–550), last 0.692.
+- 44.67 is in 44.08 to under 50.48, a tie, with a math bin under 0.4: no second run, and H4 keeps RL 1e7.

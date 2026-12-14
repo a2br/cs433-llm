@@ -1,5 +1,7 @@
 # Round 5: where the logic failures come from
 
+**History.** Superseded: the current model and next steps are in `STATUS.md`. Kept from this round: the large TinyGSM SFT.
+
 Submitted 2026-12-02. Index and current best: `STATUS.md`.
 
 The best model (28.47) fails on choosing operations (gsm8k_easy plan ~58%, python_math wrong operation ~40%) and on

@@ -1,10 +1,13 @@
 # Failure modes on the d8 proxy
 
+**History.** Superseded: the current model and next steps are in `STATUS.md`. Note: the rule-generated calculator examples suggested below are not
+allowed (README §8, no synthetic data of our own).
+
 Status: done 2026-11-30. Format and tool use are learned. The failures are choosing the right operation or logic (all subsets) and, for arithmetic, not calling the calculator.
 
 ## Setup
 
-- Models, all on the P1-d base (seed 42): `sft:p1d-333` (V0 SFT recipe), `sft:p1d-333-codegsm` (best SFT mix), `rl:p1d-333-code` (SFT `code` + RL). Post-training runs from branch `claude/explore-post-train-819950`.
+- Models, all on the P1-d base (seed 42): `sft:p1d-333` (V0 SFT recipe), `sft:p1d-333-codegsm` (best SFT mix), `rl:p1d-333-code` (SFT `code` + RL). Post-training runs from the scout's branch (`post-sft-scout.md`).
 - `scripts/dump_completions.py`: official solver setup (greedy, 512 tokens), full completions + official score. Job 5132954 (`runs/dump.sh`, commit d49186a).
 - `tools/failure_modes.py`: summary below. Code programs are re-run locally on the hidden tests; pass rates match the official ones.
 

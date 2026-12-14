@@ -1,5 +1,8 @@
 # Post-training scout on the d8 proxy (SFT, RL)
 
+**History.** Superseded: the current model and next steps are in `STATUS.md`. Three conclusions did not hold at full size: dropping SmolTalk helps once
+the SFT is long enough, MetaMath helps without its GSM8K copies, and the SFT is now 16% of B.
+
 Status: **done 2026-11-30.** Best SFT mix: more code data and more GSM8K, **+2.5 ± 1.4** over the V0 recipe (11.5 vs 9.0).
 **RL is the biggest lever:** `chat_rl` (1e7 + 1e7 tokens) on the `code` SFT gives **16.1 ± 0.9 (+5.5 ± 1.7)**, mostly on math, for 0.28% of B.
 

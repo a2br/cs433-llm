@@ -1,5 +1,7 @@
 # Round 8: breadth
 
+**History.** Superseded: the current model and next steps are in `STATUS.md`. Kept from this round: two SFT stages (F) and MetaMath without its GSM8K copies (G).
+
 Written 2026-12-07, before any result. Index: `STATUS.md`.
 
 Rounds 2–7 mostly changed the SFT mixture on one base. Here: candidates that differ in kind, short pilots.

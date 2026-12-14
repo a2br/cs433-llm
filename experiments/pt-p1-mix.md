@@ -1,5 +1,7 @@
 # P1: pretraining data mix
 
+**History.** Superseded: the current model and next steps are in `STATUS.md`. The code filter (P2) was rejected, and round 12 tested the ⅓ mix again at 14 layers (`r12-simplify.md`).
+
 Status: done 2026-11-29. Math + code ≫ web only (≈9–11 vs 5.35). Mixes with math + code are within seed noise of each other. Working mix: ~1/3 each, code ≥ 30%. Next: P2 (codeparrot filter).
 
 Question: does replacing part of FineWeb with math and code improve the score at equal compute? (V0: web only, 8.00.)

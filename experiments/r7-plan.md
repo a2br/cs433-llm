@@ -1,5 +1,7 @@
 # Round 7: best recipe, its errors, candidates
 
+**History.** Superseded: the current model and next steps are in `STATUS.md`. Kept from this round: pretraining step 3000 and TinyGSM × 2.
+
 Written 2026-12-05. Index: `STATUS.md`.
 
 ## The best recipe, setting by setting
