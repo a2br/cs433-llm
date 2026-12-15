@@ -9,6 +9,8 @@
 \usepackage{array}
 \usepackage{microtype}
 \usepackage[varqu]{zi4}
+\usepackage{listings}
+\lstset{basicstyle=\scriptsize\ttfamily, breaklines=true, breakindent=0pt, columns=fullflexible, keepspaces=true, breakatwhitespace=true, aboveskip=2pt, belowskip=6pt, literate={→}{{$\to$}}1}
 \hypersetup{hidelinks}
 \newcommand{\s}[1]{\texttt{\small #1}}
 \newcommand{\pms}[2]{$#1\,{\pm}\,#2$}
@@ -99,7 +101,7 @@ No short functions$^c$ & \pms{39.0}{0.4} & 6.6 & 71.2 & 48.0 & 29.9 & 2.4\\
 $^a$ 1.32B tokens of the same mixed text, pretrained to the end of its schedule. $^b$ The sources of the last row in one stage; lost against the last row (39.0). $^c$ A second Magicoder pass instead of SmolTalk's short Python functions. One run for the first row, two for the others.
 \end{table}
 
-Adding steps one after the other shows that each helps at its place, not that each is still needed at the end. We therefore also changed each part of the step 2 recipe (Table~\ref{tab:ablation}); a part counted as needed if it cost at least 4 points. The SFT is worth the most by far, then RL and the calculator stage, at 7 to 8 points each. Replacing our pretrained model costs 8.9 points with a 12-layer model on the same text and 4.9 with the baseline's, but both finished their schedule, once, under post-training tuned on ours (Section~\ref{sec:budget}), so we do not count it as needed. The SFT carries \s{python\_math}; the calculator stage and RL mostly show in \s{arithmetic} and \s{gsm8k\_easy}, the two subsets where the calculator format decides. The short Python functions miss the 4-point bar; we kept them for \s{mbpp\_easy}, our weakest subset. With MetaMath, the final recipe may weigh the parts differently.
+Adding steps one after the other shows that each helps at its place, not that each is still needed at the end. We therefore also changed each part of the step 2 recipe (Table~\ref{tab:ablation}); a part counted as needed if it cost at least 4 points, a bar we fixed before these runs (Appendix~\ref{app:rules}). The SFT is worth the most by far, then RL and the calculator stage, at 7 to 8 points each, also above the 5 points of Section~\ref{sec:setting}. Replacing our pretrained model costs 8.9 points with a 12-layer model on the same text and 4.9 with the baseline's, but both finished their schedule, once, under post-training tuned on ours (Section~\ref{sec:budget}), so we do not count it as needed. The SFT carries \s{python\_math}; the calculator stage and RL mostly show in \s{arithmetic} and \s{gsm8k\_easy}, the two subsets where the calculator format decides. The short Python functions miss the 4-point bar; we kept them for \s{mbpp\_easy}, our weakest subset. With MetaMath, the final recipe may weigh the parts differently.
 
 \section{Pretraining Against Post-Training}\label{sec:budget}
 
@@ -155,7 +157,7 @@ Wrong operation, clean calls & 7.3 & 38.4\\
 \end{tabular}
 \end{table}
 
-Here, numbers are from our transcripts of the final model's two runs (42.5\% on \s{gsm8k\_easy}, 40.8\% officially). Its Python score is 60, against 49 in the official format by the same probe.
+Here, numbers are from our transcripts of the final model's two runs (42.5\% on \s{gsm8k\_easy}, 40.8\% officially). Its Python score is 60, against 49 in the official format by the same probe. Appendix~\ref{app:examples} shows answers of each kind.
 
 \textbf{Arithmetic is unreliable, not unknown.} The final model solves 96\% of the arithmetic questions in Python and 69.8\% with the calculator. Over its two runs, 90\% of the questions are solved at least once but only 49.5\% twice. Nearly half of the errors are stopping errors: the calculator returns the right value, then the model goes on to another one (Table~\ref{tab:errors}). Negative answers were the clearest failure: step 3a got 1 of 50 right (it drops the minus sign), and step 3b 18, 14 of them in one run.
 
@@ -252,6 +254,7 @@ The fixed RL problems have their own exclusion list: 2 GSM8K, 55 TinyGSM and 32 
 \item \textbf{Scale, third departure.} We had written that the web-only 14-layer model would be final whatever it scored, to keep the baseline's pretraining. It scored 39.7, and we kept the mixed-text model instead.
 \item \textbf{Order.} We present the steps in the order of the recipe. We chose to stop pretraining after 3,000 updates during step 2, to pay for the larger SFT, and measured step 1 and RL at that point afterwards. The first tests of step 1, RL and step 2 ran on the proxy and on later checkpoints of the same pretraining run.
 \item \textbf{Simplification.} The simplest SFT mix with a two-run mean of at least 46.6 would replace the final one, and a mixed-text model pretrained to the end of a 3,759- or a 3,000-update schedule would replace ours on the same bar. Observed: 29.6 and 3.7 for the two simpler mixes, which dropped SmolTalk (and, in the second, Magicoder) from stage 1, and the short GSM8K solutions and TinyGSM from a shorter calculator stage, changes we did not separate; they lost the Python format (\s{python\_math} 29 and 0\%). \pms{41.1}{0.3} and \pms{38.2}{1.9} for the two pretrained models; the recipe stays.
+\item \textbf{Ablations.} A part of the step 2 recipe is needed if leaving it out costs at least 4 points, between two-run means: 1.7 standard deviations of their difference (Section~\ref{sec:setting}). Leaving out the SFT runs once. Observed: Table~\ref{tab:ablation}; the SFT, RL and the calculator stage are needed.
 \end{itemize}
 
 \subsection{Sampling error of the score}\label{app:se}
@@ -283,6 +286,119 @@ The learning rate decays to zero over the planned length, so a short run is not 
 \item Learning rates of 0.4 and 1.6 of the pretraining one in the SFT, instead of 0.8, on the proxy: 1.6 worse ($-3.5\,{\pm}\,0.5$), 0.4 within noise ($-1.2\,{\pm}\,1.7$).
 \item Picking an earlier RL checkpoint, or averaging several: within noise.
 \end{itemize}
+
+\subsection{Examples of answers}\label{app:examples}
+Answers of the submitted run to validation questions, picked among short answers to show each kind of success and error of Section~\ref{sec:errors}. Each prompt is one user turn, as the evaluator asks it. Answers are verbatim, except that a calculator call is written [expression $\to$ result]: the model writes the expression and the tool inserts the result. Code answers are the official evaluator's record. Math answers come from our transcripts of the same checkpoint, which keep the calculator calls; we use only questions where the transcript ends on the same answer as the official record.\par\medskip
+
+\noindent\begin{minipage}{\columnwidth}
+\textbf{Arithmetic, correct.}
+\begin{lstlisting}
+Prompt: What is 126 plus 390?
+Answer: The number is 126+390=[126+390 → 516]516.
+#### 516
+\end{lstlisting}
+\end{minipage}\par\smallskip
+
+\noindent\begin{minipage}{\columnwidth}
+\textbf{Arithmetic, wrong: finds the answer, then goes on.} The calculator returns 4, the reference; the model makes a second call and answers its output.
+\begin{lstlisting}
+Prompt: What is 59 minus 55?
+Answer: The number is 59-55=[59-55 → 4]4.
+The number is 4+55=[4+55 → 59]59
+#### 59
+\end{lstlisting}
+\end{minipage}\par\smallskip
+
+\noindent\begin{minipage}{\columnwidth}
+\textbf{Arithmetic, wrong: never calls the calculator.} Reference: 67.
+\begin{lstlisting}
+Prompt: What is 92 minus 25?
+Answer: 92 minus 25 is 89.
+#### 89
+\end{lstlisting}
+\end{minipage}\par\smallskip
+
+\noindent\begin{minipage}{\columnwidth}
+\textbf{\s{gsm8k\_easy}, correct.}
+\begin{lstlisting}
+Prompt: The eighth-grade class held a bake-off. Kelsie made two times more cookies than Josh. Josh made one-fourth the number of cookies that Suzanne made. If Suzanne made 36 cookies, how many did Kelsie make?
+Answer: Josh made 36/4=[36/4 → 9.0]9 cookies.
+Kelsie made 9*2=[9*2 → 18]18 cookies.
+#### 18
+\end{lstlisting}
+\end{minipage}\par\smallskip
+
+\noindent\begin{minipage}{\columnwidth}
+\textbf{\s{gsm8k\_easy}, wrong operation, clean calls.} The 30 toys given to Nicky are left out; reference: 50.
+\begin{lstlisting}
+Prompt: Argo has 200 toys. He gives 40 toys to Alyssa, 80 to Bonnie, and 30 to Nicky. How many toys does Argo have now?
+Answer: So, the total number of toys Argo has is 200 - 40 - 80 = [200-40-80 → 80]80 toys.
+Therefore, Argo has 80 toys now.
+#### 80
+\end{lstlisting}
+\end{minipage}\par\smallskip
+
+\noindent\begin{minipage}{\columnwidth}
+\textbf{\s{python\_math}, inverse question, correct.}
+\begin{lstlisting}
+Prompt: Write a Python function `solution()` that computes and returns the numerical answer to this problem.
+Samuel had some toy. Walter gave him 4 more. Now Samuel has 24 toy. How many toy did Samuel have in the first?
+Answer:
+def solution() -> int:
+    '''
+    Samuel had some toy.
+    Walter gave him 4 more.
+    Now Samuel has 24 toy.
+    How many toy did Samuel have in the first?
+    '''
+    toy_initial = 24 - 4
+    result = toy_initial
+    return result
+\end{lstlisting}
+\end{minipage}\par\smallskip
+
+\noindent\begin{minipage}{\columnwidth}
+\textbf{\s{python\_math}, inverse question, wrong.} Joy took 16, so Chris had 72 + 16 = 88. The model subtracts, as in the previous example, where the amount was given.
+\begin{lstlisting}
+Prompt: Write a Python function `solution()` that computes and returns the numerical answer to this problem.
+Chris had some plum. Joy took 16 from him. Now Chris has 72 plum. How many plum Chris had in the first?
+Answer:
+def solution() -> int:
+    '''
+    Chris had some plum.
+    Joy took 16 from him.
+    Now Chris has 72 plum.
+    How many plum Chris had in the first?
+    '''
+    initial_plum = 72 - 16
+    result = initial_plum
+    return result
+\end{lstlisting}
+\end{minipage}\par\smallskip
+
+\noindent\begin{minipage}{\columnwidth}
+\textbf{\s{mbpp\_easy}, correct.}
+\begin{lstlisting}
+Prompt: Write a function to multiply two integers.
+Your code should pass this test:
+assert multiply_int(10,20)==200
+Answer:
+def multiply_int(a,b):
+    return a * b
+\end{lstlisting}
+\end{minipage}\par\smallskip
+
+\noindent\begin{minipage}{\columnwidth}
+\textbf{\s{mbpp\_easy}, wrong.} The function runs but returns its input, and fails the test shown.
+\begin{lstlisting}
+Prompt: Write a python function to find the last digit of a given number.
+Your code should pass this test:
+assert last_Digit(123) == 3
+Answer:
+def last_Digit(n): 
+    return n
+\end{lstlisting}
+\end{minipage}\par\smallskip
 
 \subsection{Use of AI tools}\label{app:ai}
 We used Claude Code (Anthropic) throughout the project. It wrote and edited most of our scripts (runners, data filters, job submission, diagnosis tools and figures), proposed experiments, submitted and monitored jobs on the cluster at our request, computed the statistics from the logs, kept the experiment notes, and wrote the first draft of this report. We chose the research direction, approved each batch of experiments and its decision rules before it was submitted, decided which model to keep, and reviewed the code, the numbers and the text. No language model generated, filtered or scored training data.
