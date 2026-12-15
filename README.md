@@ -12,7 +12,7 @@ We train a 14-layer language model from scratch with 78% of the 3·10¹⁸ FLOPs
 
 Runs of the same recipe end a few points apart (46.2 to 49.9), because training on GPUs is not deterministic. We submit the better of the two runs that share one pretrained model, so its score is optimistic (report, Appendix A).
 
-The model gets about 60% of the gsm8k_easy word problems wrong, and its wrong answers look as complete as its right ones. Do not use it to teach or to check homework.
+On the validation suite, the two runs of the recipe on the shared pretrained model get 86% of mbpp_easy, 59% of gsm8k_easy, 30% of arithmetic and 30% of python_math wrong, and the wrong answers look as complete as the right ones. Do not use the model to teach or to check homework.
 
 ## Rebuild the model
 
