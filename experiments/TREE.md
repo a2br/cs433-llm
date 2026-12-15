@@ -24,7 +24,7 @@ d8 proxies (~8% of B, V0 SFT unless noted)
 ├─ web only ✗                                                          5.35
 ├─ web/math/code 50/30/20                                              7.67
 ├─ web/math/code 35/35/30                                              9.47
-├─ ⅓ web/math/code + code filter ✗                                     8.16 / 4.73
+├─ ⅓ web/math/code + code filter ✗                                     8.16 / 4.68
 ├─ ⅓ web/math/code ✓ (n=3)                                             9.39 ± 0.91
 │  ├─ codegsm SFT                                                      11.51 → 13.35 (RL 1e7) · 17.47 (RL 3e7)
 │  ├─ cgnm SFT (SmolTalk without math)                                 12.12 → 16.87 ± 1.16   3.7 / 37.0 / 17.5 /  9.3

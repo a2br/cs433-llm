@@ -12,7 +12,7 @@ We train a 14-layer language model from scratch with 78% of the 3·10¹⁸ FLOPs
 
 Runs of the same recipe end a few points apart (46.2 to 49.9), because training on GPUs is not deterministic. We submit the better of the two runs that share one pretrained model, so its score is optimistic (report, Appendix A).
 
-The model gets about 60% of the gsm8k_easy word problems wrong, and its wrong answers look as complete as its right ones. Do not use it to teach or to check homework.
+On the validation suite, the two runs of the recipe on the shared pretrained model get 86% of mbpp_easy, 59% of gsm8k_easy, 30% of arithmetic and 30% of python_math wrong, and the wrong answers look as complete as the right ones. Do not use the model to teach or to check homework.
 
 ## Rebuild the model
 
@@ -32,7 +32,7 @@ It writes the package to `submission/` and its score to `results/final.json`. Th
 
 The submitted model is the second run of the recipe on our shared pretrained model (tag `d14-333-s3000-r2-pyfirstmmb-st2-r1` in `experiments/RUNS.md`). It was trained with the experiment runners (`runs/pt_proxy.sh`, then `runs/sft_proxy.sh`) with the same settings as `runs/experiment.sh`, except that its pretraining ran the whole schedule and the SFT started from the checkpoint at update 3,000, where `runs/experiment.sh` stops. It was packaged with `runs/experiment.sh`'s packaging step.
 
-The package is 1.1 GB, over GitHub's file size limit: download it from LINK-TO-ADD. It holds the weights and tokenizer (`policy/`), `submission.json`, the data card and manifest, and the runner that rebuilds the model (`experiment.sh`). To score it, set up the environment as in section 2 below (`uv sync --extra gpu`, then `source .venv/bin/activate`) and run `python -m scripts.evaluate --submission <folder>`.
+The package is 1.1 GB, over GitHub's file size limit: download it from [huggingface.co/dbr/cs433-teach-the-math](https://huggingface.co/dbr/cs433-teach-the-math) (`hf download dbr/cs433-teach-the-math --local-dir submission`; `policy/model_000419.pt` has sha256 `e3460d92d8ff8a06fb87fba81c0e0fe7b6f393910aac61db78323e35083a22ce`). It holds the weights and tokenizer (`policy/`), `submission.json`, the data card and manifest, and the runner that rebuilds the model (`experiment.sh`). To score it, set up the environment as in section 2 below (`uv sync --extra gpu`, then `source .venv/bin/activate`) and run `python -m scripts.evaluate --submission <folder>`.
 
 ## Where things are
 

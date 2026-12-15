@@ -1,11 +1,12 @@
 id,tag,runs,mbpp_easy,python_math,arithmetic,gsm8k_easy,score,sd,budget,source
 v0,v0,1,1.1,26.5,1.0,3.4,8.00,,35.2,TREE.md
+v0-ref,v0(-r2)-ref,2,,,,,8.78,0.05,,r11-scale-last.md
 v0-rl,v0(-r2)-ref-r1,2,0.5,29.2,18.2,10.5,14.65,2.10,36.0,r11-scale-last.md
 v0-sft,v0(-r2)-x1400m2-r1,2,1.1,67.2,26.0,17.7,28.01,0.84,45.3,r11-scale-last.md
 v0-two,v0(-r2)-pyfirst-st2-r1,2,11.0,64.8,40.5,29.6,36.46,1.53,45.2,r11-scale-last.md
 v0-mm,v0(-r2)-pyfirstmm-st2-r1,2,6.0,69.5,48.5,39.5,40.87,3.58,45.8,r11-scale-last.md
 d14,d14-333-s3000-ref,1,4.4,40.5,4.0,6.8,13.92,,61.4,TREE.md
-d14-rl,d14-333-s3000-ref-r1,1,7.7,46.0,10.5,18.4,20.64,,62.5,core-recipe.md
+d14-rl,d14-333-s3000-ref-r1,1,7.7,46.0,10.5,18.4,20.64,,62.46,core-recipe.md
 d14-sft,d14-333-s3000(-r2)-x1400m2-r1,2,5.5,71.0,24.5,26.2,31.80,3.08,76.3,core-recipe.md
 d14-two,d14-333-s3000(-r2)-pyfirst-st2-r1,2,11.5,71.5,46.0,36.4,41.36,0.66,76.1,core-recipe.md
 d14-mm,d14-333-s3000(-r2)-pyfirstmm-st2-r1,2,8.8,77.8,62.0,37.1,46.41,1.79,77.1,r8-breadth.md
