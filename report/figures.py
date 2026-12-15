@@ -84,13 +84,13 @@ def steps():
             ("+ RL", "d14-rl", MUTED, False), ("2. Python first, calculator last", "d14-two", BLUE, False),
             ("3. + solutions in words", "d14-mmb", BLUE, False)]
     rows = [(t, val(i), [float(S[i][k]) for k in SUBS], val(i, "budget"), c, total) for t, i, c, total in cols]
-    # final model: mean of its three runs, the third rebuilt from scratch (r12-simplify.md)
+    # final recipe: mean of its three runs, the third rebuilt from scratch (STATUS.md, "Hand-in" 3)
     rows.append(("final, 3 runs", 47.79, [14.65, 69.5, 64.83, 42.18], 78.0, MUTED, True))
     from matplotlib.transforms import blended_transform_factory
     W = 3.5
     fig = plt.figure(figsize=(W, 1.78))
     ax = fig.add_axes([1.12 / W, 0.0, 0.55 / W, 0.84])
-    fig.text(0.01, 0.98, "The SFT adds 28 of the 41 points", fontsize=9, va="top")
+    fig.text(0.01, 0.98, "The SFT adds 28 of the 40.6 points gained", fontsize=9, va="top")
     ax.set_xlim(0, 58)
     ax.set_ylim(len(rows) - 0.45, -1.15)
     ax.axis("off")
@@ -143,7 +143,7 @@ def format_gap():
     ax.tick_params(axis="y", length=0)
     ax.set_title("Same questions, two answer formats", loc="left", pad=15)
     ax.plot([2], [1.06], marker="o", color=INK, ms=5, transform=ax.get_xaxis_transform(), clip_on=False)
-    ax.text(5, 1.06, "calculator (official)", transform=ax.get_xaxis_transform(), va="center", fontsize=8)
+    ax.text(5, 1.06, "calculator format", transform=ax.get_xaxis_transform(), va="center", fontsize=8)
     ax.plot([58], [1.06], marker="s", color=BLUE, ms=5, transform=ax.get_xaxis_transform(), clip_on=False)
     ax.text(61, 1.06, "Python function", transform=ax.get_xaxis_transform(), va="center", fontsize=8)
     save(fig, "format_gap")
@@ -151,13 +151,13 @@ def format_gap():
 
 def two_models():
     """The same post-training steps on the baseline's pretrained model and on ours."""
-    steps = [("baseline\nSFT", "v0", "d14"), ("+ RL", "v0-rl", "d14-rl"), ("one-stage\nSFT", "v0-sft", "d14-sft"),
+    steps = [("baseline\nSFT", "v0-ref", "d14"), ("+ RL", "v0-rl", "d14-rl"), ("one-stage\nSFT", "v0-sft", "d14-sft"),
              ("step 2", "v0-two", "d14-two"), ("step 3a", "v0-mm", "d14-mm"), ("step 3b", None, "d14-mmb")]
     fig, ax = plt.subplots(figsize=(3.5, 2.1))
     base = [(x, val(b)) for x, (_, b, _) in enumerate(steps) if b]
     ax.plot(*zip(*base), color="#9a9a9a", marker="o", ms=4.5, lw=1.6, mec="white", mew=0.6)
     ax.plot(range(len(steps)), [val(o) for _, _, o in steps], color=ORANGE, marker="o", ms=4.5, lw=1.6, mec="white", mew=0.6)
-    ax.text(2.25, 24, "baseline's pretrained model\n(35\u201346% of the budget)", fontsize=8, color=MUTED, va="top")
+    ax.text(2.25, 24, "baseline\u2019s pretrained model\n(35\u201346% of the budget)", fontsize=8, color=MUTED, va="top")
     ax.text(3.75, val("d14-mmb") + 0.8, "ours (61\u201378% of the budget)", fontsize=8, color=ORANGE, ha="right")
     ax.set_xticks(range(len(steps)))
     ax.set_xticklabels([t for t, _, _ in steps], fontsize=8)
@@ -187,7 +187,7 @@ def reward():
     ax.set_ylabel("mean reward, math")
     ax.set_xlim(0, 1520)
     ax.set_ylim(0, 0.9)
-    ax.set_title("Longer RL makes the reward collapse", loc="left")
+    ax.set_title("Longer RL can collapse the reward", loc="left")
     save(fig, "reward")
 
 
