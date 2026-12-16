@@ -25,7 +25,7 @@
 \maketitle
 
 \begin{abstract}
-We train a language model from scratch within $3\times10^{18}$ FLOPs to solve grade-school math and basic Python problems. From the course's baseline (8.0 out of 100), we study two levers, the pretrained model and the supervised fine-tuning (SFT), one diagnosed error at a time. After a single SFT stage and RL, one run of our model solves 89.5\% of the arithmetic questions when asked for a Python function, but 30.0\% in the format the test requires, words with calculator calls. So we teach the math first, mostly in Python, in which the course's data catalog has about 100 times more worked problems than in the test's format, and only then teach to the test: its calculator format, not its questions, in a last stage that costs 0.5\% of the budget. After RL, this stage adds 7 points over a single SFT stage on the same sources; with the two stages swapped and not retuned, the final recipe scores 11 points lower, as arithmetic collapses. Our final recipe uses 78\% of the budget and scores 47.8 on average over three runs, on the validation suite we selected on. Our pretrained model, larger and stopped early, leads the baseline's by 4 to 6 points after post-training, far less than the post-training adds; two models pretrained once to the end of their learning-rate schedule score lower, under post-training tuned on our early-stopped one.
+We train a language model from scratch within $3\times10^{18}$ FLOPs to solve grade-school math and basic Python problems. From the course's baseline (8.0 out of 100), we study two levers, the pretrained model and the supervised fine-tuning (SFT), one diagnosed error at a time. After a single SFT stage and RL, one run of our model solves 89.5\% of the arithmetic questions when asked for a Python function, but 30.0\% in the format the test requires, words with calculator calls. So we teach the math first, mostly in Python, in which the course's data catalog has about 100 times more worked problems than in the test's format, and only then teach to the test: its calculator format, not its questions, in a last stage that costs 0.5\% of the budget. After RL, this stage adds 7 points over a single SFT stage on the same sources; with the two stages swapped and not retuned, the final recipe scores 11 points lower, as arithmetic collapses. Our final recipe uses 78\% of the budget and scores 47.8 on average over three runs, on the validation suite we selected on. Our pretrained model, larger and stopped before its learning rate cooled down, leads the baseline's by 4 to 6 points after post-training, far less than the post-training adds; two models pretrained once to the end of their learning-rate schedule score lower, under post-training tuned on our early-stopped one.
 \end{abstract}
 
 \begin{figure*}[t]
@@ -41,7 +41,7 @@ With a fixed compute budget, every FLOP spent on pretraining is not spent on fin
 Our contributions are (i) a three-step recipe in which each step is motivated by a diagnosed error and measured on the whole pipeline (steps 2 and 3 after RL), with all but the last SFT change repeated on the baseline's pretrained model; (ii) evidence that, on arithmetic, the answer format limits the score more than the computation does, and a short calculator stage that, placed last, scores 7 points above a single SFT stage, while with the two stages swapped the recipe scores 11 lower; (iii) an account of where extra compute helped, and where we detected no gain.
 
 \section{Related Work}
-Hoffmann et al.~\cite{hoffmann2022} show how to split compute between parameters and tokens for pretraining loss; our score comes after post-training, where this balance need not hold. Longer pretraining can make a model harder to fine-tune~\cite{springer2025}, and the length of a run can be separated from the decay of its learning rate~\cite{hagele2024}, as we do in Section~\ref{sec:budget}. Letting a language model write a program and leaving the computation to an interpreter improves math reasoning~\cite{gao2022,chen2022}, and TinyGSM~\cite{liu2023} trains small models on problems like those of GSM8K~\cite{cobbe2021}, solved in Python. We use TinyGSM differently: Python is the format in which the catalog has the most worked problems, so we teach the solving in Python and the test's format apart. MetaMath~\cite{yu2023} rewrites the GSM8K training problems. Code in the pretraining data is reported to help reasoning~\cite{aryabumi2024}. LIMA~\cite{zhou2023} argues that fine-tuning mostly teaches a format, from few examples; our calculator stage teaches the test's format in 102 updates. The course fixes the RL algorithm, a simplified version of GRPO~\cite{shao2024}. Our code is a fork of nanochat~\cite{nanochat}.
+Hoffmann et al.~\cite{hoffmann2022} show how to split compute between parameters and tokens for pretraining loss; our score comes after post-training, where this balance need not hold. Longer pretraining can make a model harder to fine-tune~\cite{springer2025}, and the length of a run can be separated from the decay of its learning rate, its cooldown~\cite{hagele2024}, as we do in Section~\ref{sec:budget}. Letting a language model write a program and leaving the computation to an interpreter improves math reasoning~\cite{gao2022,chen2022}, and TinyGSM~\cite{liu2023} trains small models on problems like those of GSM8K~\cite{cobbe2021}, solved in Python. We use TinyGSM differently: Python is the format in which the catalog has the most worked problems, so we teach the solving in Python and the test's format apart. MetaMath~\cite{yu2023} rewrites the GSM8K training problems. Code in the pretraining data is reported to help reasoning~\cite{aryabumi2024}. LIMA~\cite{zhou2023} argues that fine-tuning mostly teaches a format, from few examples; our calculator stage teaches the test's format in 102 updates. The course fixes the RL algorithm, a simplified version of GRPO~\cite{shao2024}. Our code is a fork of nanochat~\cite{nanochat}.
 
 \section{Setting and Procedure}\label{sec:setting}
 \textbf{Task and rules.} The score is the mean accuracy ($\times100$) over four subsets of the validation suite (638 questions), with the official evaluator: \s{mbpp\_easy} (short Python functions, from MBPP~\cite{austin2021}), \s{python\_math} (word problems answered by a Python function), \s{arithmetic} and \s{gsm8k\_easy} (word problems). The last two are answered in words with a calculator: to ``What is 126 plus 390?'' our model writes, in short, \s{126 + 390 = [126+390 $\to$ 516] 516. The answer is 516}, where the tool returns the bracketed value and the number after ``The answer is'' (or ``\#\#\#\#'') is scored. Pretraining, SFT and RL share $3\times10^{18}$ FLOPs; all data come from the course's catalog, pretraining text only in pretraining and post-training data only in SFT, and we create none. The baseline (12 layers, web text, small SFT, no RL) uses 35\% of the budget and scores 8.0 in our run and 8.9 in the course's handout. We count training length in updates, and keep ``step'' for the steps of our recipe.
@@ -114,7 +114,7 @@ Adding steps one after the other shows that each helps at its place, not that ea
 
 \textbf{Post-training adds more.} The post-training through step 3a takes 17\% of the budget and adds about 32 points on either pretrained model, and RL, step 2 and step 3a each gain about as much on both (Fig.~\ref{fig:models}): far more than the 4 to 6 points that our larger pretrained model adds, for 26 more points of the budget in pretraining. These gains come from better SFT data, not from compute alone: we never spent equal FLOPs on pretraining and on SFT, and the calculator stage adds 7.2 points over one stage at about the same total compute (Table~\ref{tab:ablation}).
 
-\textbf{Where pretraining stops.} The mixed-text run of 3,759 updates (Section~\ref{sec:recipe}), pretrained to its schedule's end, scores \pms{41.1}{0.3} with the final post-training: 7.5 below our checkpoint. A 3,000-update schedule run to its end, the same compute as ours, scores 10.4 below. The whole gap is in \s{arithmetic}, which these two models solve at 38.0 and 27.5\%, against 69.8\% for ours. So the length is not what costs the points: finishing the decay is, or our post-training's tuning on our checkpoint, which we did not separate. Each model was pretrained once, and \s{arithmetic} varies by 20 points over our own three runs, so this is weak evidence. One candidate cause, untested: our SFT starts at a learning rate 1.4 times the one where our run stops, but 16 times the one where a finished schedule ends.
+\textbf{Where pretraining stops.} The mixed-text run of 3,759 updates (Section~\ref{sec:recipe}), pretrained to its schedule's end, scores \pms{41.1}{0.3} with the final post-training: 7.5 below our checkpoint. A 3,000-update schedule run to its end, the same compute as ours, scores 10.4 below. The whole gap is in \s{arithmetic}, which these two models solve at 38.0 and 27.5\%, against 69.8\% for ours. So the length is not what costs the points: finishing the cooldown is, or our post-training's tuning on our checkpoint, which we did not separate. Each model was pretrained once, and \s{arithmetic} varies by 20 points over our own three runs, so this is weak evidence. One candidate cause, untested: our SFT starts at a learning rate 1.4 times the one where our run stops, but 16 times the one where a finished schedule ends.
 
 \textbf{Mixed text and larger models did not help after post-training.} With the step 2 recipe, mixed text \emph{loses} 4.0 points to web text at 12 layers (Table~\ref{tab:ablation}), and at 14 layers we see no gain from it in our one comparison, which pairs different SFTs (Appendix~\ref{app:dropped}), where it doubled the score with the baseline's SFT. Neither 16 nor 20 layers helped, in one or two runs each with earlier SFT recipes. No configuration above 85\% of the budget averaged more than 41.1, and each of them finished its pretraining schedule or used an earlier SFT: a stop later than ours with the final post-training is untested, and the submitted run leaves 22\% of the budget unused (Table~\ref{tab:compute}).
 
@@ -163,7 +163,7 @@ Here, numbers are from our transcripts of the final model's two runs (42.5\% on 
 
 \textbf{Word problems fail on the plan.} On \s{gsm8k\_easy}, 38\% of all answers make clean calculator calls on available numbers but choose the wrong operations. On \s{python\_math}, the weak spot is inverse questions (``he had some, took 87, now has 96''): 45\% solved against 77\% for the others. The backward questions were added to fix exactly this, and did not: inverse questions barely moved, and the other questions fell from 87 to 77\%.
 
-\textbf{Short programs are out of reach.} Of \s{mbpp\_easy}, 77\% is solved by neither run; of the programs of the two runs, about half run but fail the test shown in the prompt, and 28\% crash. The calculator stage costs some of this skill: before RL, 20.3\% is solved before that stage and 12.6\% after.
+\textbf{Short programs are out of reach.} Of \s{mbpp\_easy}, 77\% is solved by neither run; of the programs of the two runs, about half run but fail the test shown in the prompt, and 28\% crash. The calculator stage costs some of this skill: before RL, 20.3\% is solved before that stage and 12.6\% after. We did not make it a step: the catalog has 446 problems in its format, against 679K for \s{python\_math}, and our two attempts gave little (Table~\ref{tab:ablation}, Appendix~\ref{app:dropped}).
 
 \section{Limitations and Conclusion}
 We compared dozens of pipelines on the same 638 validation questions, diagnosed their errors on them and kept the best recipe, so its score is biased upward~\cite{dodge2019}, by an amount we did not estimate. We report the mean of all runs of the kept recipe, not its best, and still expect a hidden score below 47.8. Separately, the questions alone give the score a standard error of 1.8 points (Appendix~\ref{app:se}). The rebuilt run, the only one to repeat a pretraining, scored 2.4 below the other two. Step 1 changes size, text and the stopping point together, and the post-training was tuned on our checkpoint only, which favors it in every comparison across pretrained models. No run varies the seed or the data order, and some choices rest on the proxy alone. Near-copies of some \s{mbpp\_easy} problems that our decontamination keeps add about 0.5 points (Appendix~\ref{app:decontam}).
@@ -319,12 +319,33 @@ Answer: 92 minus 25 is 89.
 \end{minipage}\par\smallskip
 
 \noindent\begin{minipage}{\columnwidth}
+\textbf{Arithmetic, wrong: uses a number that appears nowhere.} 177 comes before any call; reference: 79.
+\begin{lstlisting}
+Prompt: What is 2 plus 77?
+Answer: Two plus 77 is 177.
+To find the number of plus 77 is 177-2=[177-2 → 175]175.
+The 2 plus 77 is [175 → 175]175.
+#### 175
+\end{lstlisting}
+\end{minipage}\par\smallskip
+
+\noindent\begin{minipage}{\columnwidth}
 \textbf{\s{gsm8k\_easy}, correct.}
 \begin{lstlisting}
 Prompt: The eighth-grade class held a bake-off. Kelsie made two times more cookies than Josh. Josh made one-fourth the number of cookies that Suzanne made. If Suzanne made 36 cookies, how many did Kelsie make?
 Answer: Josh made 36/4=[36/4 → 9.0]9 cookies.
 Kelsie made 9*2=[9*2 → 18]18 cookies.
 #### 18
+\end{lstlisting}
+\end{minipage}\par\smallskip
+
+\noindent\begin{minipage}{\columnwidth}
+\textbf{\s{gsm8k\_easy}, wrong: copies the result wrongly.} The calculator returns 17509 and the model writes 1,353; reference: 6277.
+\begin{lstlisting}
+Prompt: In the city of Soda, there are exactly 23786 inhabitants. They include 8417 men and 9092 women. The rest of the population is made up of children. How many kids are there in Soda?
+Answer: There are a total of 8417 + 9092 = [8417+9092 → 17509]1,353 inhabitants.
+Thus, there are 100163 - 23786 = [100163-23786 → 76377]76377 kids in Soda.
+#### 76377
 \end{lstlisting}
 \end{minipage}\par\smallskip
 
